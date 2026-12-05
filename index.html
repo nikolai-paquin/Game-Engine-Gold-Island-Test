@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Gold Island</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0c0e; overflow: hidden; font: 13px/1.4 system-ui, sans-serif; color: #f3ead2; }
+  #stage { position: fixed; inset: 0; }
+  #hud { position: fixed; left: 14px; bottom: 12px; text-shadow: 0 1px 3px #000a; pointer-events: none; opacity: .85; white-space: pre; }
+  #zone { position: fixed; left: 14px; top: 12px; font-size: 15px; letter-spacing: .04em; text-shadow: 0 1px 4px #000c; pointer-events: none; }
+  #load { position: fixed; inset: 0; display: grid; place-items: center; background: #070707; color: #cfcfcf; transition: opacity .9s ease; }
+  #load::before { content: ""; position: absolute; inset: 0; opacity: .5; mix-blend-mode: screen; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  .16 .16 .16 0 -.14'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  #load::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, #ffffff0b 0%, transparent 45%, #000000a0 100%); }
+  #load.done { opacity: 0; pointer-events: none; }
+  #load-box { position: relative; z-index: 1; display: grid; justify-items: center; gap: 30px; width: min(440px, 76vw); }
+  #load-mark { width: 132px; height: 132px; will-change: transform; animation: load-spin 7s linear infinite; }
+  #load-mark svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 5px rgb(238 235 228 / .35)); }
+  @keyframes load-spin { to { transform: rotate(360deg); } }
+  /* The bar is the portfolio's reading meter (its fillet: a double rule, a lozenge at each end), drawn as a mask by
+     src/loading.ts: the rule resting faint, and the candle's light filling it from the left with a soft leading edge. */
+  #load-bar { position: relative; width: 100%; height: 20px; }
+  #load-bar > i { position: absolute; inset: 0; -webkit-mask: var(--rule); mask: var(--rule); }
+  #load-rest { background: rgb(255 255 255 / .2); }
+  #load-meter { overflow: hidden; }
+  #load-fill { position: absolute; top: 0; bottom: 0; left: -40px; right: 0; transform: translateX(-100%); transition: transform .7s cubic-bezier(.3, .6, .3, 1); will-change: transform;
+    background: linear-gradient(90deg, rgb(238 235 228 / .62) calc(100% - 40px), rgb(238 235 228 / 0)); }
+  #load-text { display: flex; gap: 14px; align-items: baseline; margin-top: -18px; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: #a9a9a9; }
+  #load-count { color: #6f6f6f; font-variant-numeric: tabular-nums; }
+  #load-time { margin-top: -18px; font-size: 11px; letter-spacing: .08em; color: #7d7d7d; font-variant-numeric: tabular-nums; }
+  #load-stages { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #555; }
+  #load-stages li::before { content: "○ "; }
+  #load-stages li.done { color: #8a8a8a; }
+  #load-stages li.done::before { content: "● "; }
+  #load-stages li.doing { color: #f1ece2; }
+  #load-stages li.doing::before { content: "◐ "; }
+  #load.failed #load-stages { display: none; }
+  #load.failed #load-mark { animation-play-state: paused; opacity: .4; }
+  #load.failed #load-text { text-transform: none; letter-spacing: .02em; font-size: 13px; color: #e0b0a0; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { #load-mark { animation-duration: 40s; } }
+  #start { position: fixed; inset: 0; display: none; place-items: center; background: #0006; cursor: pointer; font-size: 17px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="zone"></div>
+<div id="hud"></div>
+<div id="start"><div>Click to walk<br><small>WASD move · Shift run · Space jump · C dive / surface (in deep water) · V first / third person · Esc release</small></div></div>
+<div id="load" role="status" aria-live="polite">
+  <div id="load-box">
+    <div id="load-mark"><svg viewBox="0 0 200 200" fill="none" stroke="#fbf9f6" aria-hidden="true">
+      <circle cx="100" cy="100" r="92" stroke-opacity=".3" stroke-width="1.4"/>
+      <g stroke-width="2"><circle cx="100" cy="100" r="80"/><circle cx="100" cy="100" r="73.5"/><g stroke-width="2.4"><circle cx="100.00" cy="74.30" r="30"/><circle cx="122.26" cy="112.85" r="30"/><circle cx="77.74" cy="112.85" r="30"/></g></g>
+    </svg></div>
+    <div id="load-bar"><i id="load-rest"></i><i id="load-meter"><b id="load-fill"></b></i></div>
+    <div id="load-text"><span id="load-what">Raising the island</span><span id="load-count">0%</span></div>
+    <div id="load-time"></div>
+    <ol id="load-stages" aria-label="What is being made"></ol>
+  </div>
+</div>
+<script type="module" src="/v5/main.ts"></script>
+</body>
+</html>

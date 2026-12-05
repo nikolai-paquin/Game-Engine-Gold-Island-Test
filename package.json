@@ -1,0 +1,8 @@
+{
+  "name": "island-test-with-my-assets",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "vite build" },
+  "dependencies": { "three": "^0.187.0" },
+  "devDependencies": { "vite": "^8.0.0", "typescript": "^5.6.0", "@types/three": "^0.187.0" }
+}

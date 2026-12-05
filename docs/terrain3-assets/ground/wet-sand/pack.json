@@ -1,0 +1,12 @@
+{
+  "name": "wet-sand",
+  "from": "natural-textures",
+  "preset": "wet-sand",
+  "tile": 3,
+  "mean": [
+    142,
+    117,
+    85
+  ],
+  "roughness": 0.34
+}

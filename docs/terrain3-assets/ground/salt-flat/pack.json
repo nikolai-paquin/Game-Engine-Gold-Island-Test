@@ -1,0 +1,12 @@
+{
+  "name": "salt-flat",
+  "from": "natural-textures",
+  "preset": "salt-flat",
+  "tile": 4,
+  "mean": [
+    233,
+    229,
+    222
+  ],
+  "roughness": 0.8
+}

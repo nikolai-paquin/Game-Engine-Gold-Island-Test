@@ -1,0 +1,12 @@
+{
+  "name": "limestone",
+  "from": "natural-textures",
+  "preset": "limestone",
+  "tile": 6,
+  "mean": [
+    204,
+    197,
+    185
+  ],
+  "roughness": 0.88
+}

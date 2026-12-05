@@ -1,0 +1,12 @@
+{
+  "name": "mud",
+  "from": "natural-textures",
+  "preset": "mud",
+  "tile": 3,
+  "mean": [
+    124,
+    98,
+    68
+  ],
+  "roughness": 0.63
+}

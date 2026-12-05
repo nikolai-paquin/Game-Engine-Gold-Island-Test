@@ -1,0 +1,12 @@
+{
+  "name": "cracked-earth",
+  "from": "natural-textures",
+  "preset": "cracked-earth",
+  "tile": 1.5,
+  "mean": [
+    160,
+    130,
+    100
+  ],
+  "roughness": 0.92
+}

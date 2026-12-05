@@ -1,0 +1,12 @@
+{
+  "name": "chalk",
+  "from": "natural-textures",
+  "preset": "chalk",
+  "tile": 6,
+  "mean": [
+    230,
+    227,
+    218
+  ],
+  "roughness": 0.97
+}

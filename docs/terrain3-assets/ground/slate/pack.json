@@ -1,0 +1,12 @@
+{
+  "name": "slate",
+  "from": "natural-textures",
+  "preset": "slate",
+  "tile": 6,
+  "mean": [
+    64,
+    70,
+    80
+  ],
+  "roughness": 0.82
+}

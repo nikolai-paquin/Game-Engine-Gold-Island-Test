@@ -1,0 +1,12 @@
+{
+  "name": "granite",
+  "from": "natural-textures",
+  "preset": "granite",
+  "tile": 6,
+  "mean": [
+    145,
+    124,
+    116
+  ],
+  "roughness": 0.11
+}

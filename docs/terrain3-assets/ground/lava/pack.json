@@ -1,0 +1,12 @@
+{
+  "name": "lava",
+  "from": "natural-textures",
+  "preset": "lava-rock",
+  "tile": 4,
+  "mean": [
+    50,
+    40,
+    41
+  ],
+  "roughness": 0.54
+}

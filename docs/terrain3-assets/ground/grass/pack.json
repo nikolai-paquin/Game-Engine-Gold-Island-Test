@@ -1,0 +1,12 @@
+{
+  "name": "grass",
+  "from": "natural-textures",
+  "preset": "grass",
+  "tile": 1.2,
+  "mean": [
+    60,
+    92,
+    31
+  ],
+  "roughness": 0.6
+}

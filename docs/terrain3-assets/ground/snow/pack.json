@@ -1,0 +1,12 @@
+{
+  "name": "snow",
+  "from": "natural-textures",
+  "preset": "snow",
+  "tile": 4,
+  "mean": [
+    207,
+    215,
+    225
+  ],
+  "roughness": 0.87
+}

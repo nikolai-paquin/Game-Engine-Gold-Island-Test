@@ -1,0 +1,12 @@
+{
+  "name": "fresh-snow",
+  "from": "natural-textures",
+  "preset": "fresh-snow",
+  "tile": 4,
+  "mean": [
+    225,
+    232,
+    241
+  ],
+  "roughness": 0.83
+}

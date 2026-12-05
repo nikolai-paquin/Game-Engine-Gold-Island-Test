@@ -1,0 +1,12 @@
+{
+  "name": "straw",
+  "from": "natural-textures",
+  "preset": "straw",
+  "tile": 1.2,
+  "mean": [
+    150,
+    122,
+    66
+  ],
+  "roughness": 0.45
+}

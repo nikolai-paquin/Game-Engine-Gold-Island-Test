@@ -1,0 +1,12 @@
+{
+  "name": "quartzite",
+  "from": "natural-textures",
+  "preset": "quartzite",
+  "tile": 6,
+  "mean": [
+    198,
+    185,
+    176
+  ],
+  "roughness": 0.3
+}

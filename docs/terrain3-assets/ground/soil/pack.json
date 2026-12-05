@@ -1,0 +1,12 @@
+{
+  "name": "soil",
+  "from": "natural-textures",
+  "preset": "soil",
+  "tile": 3,
+  "mean": [
+    72,
+    54,
+    39
+  ],
+  "roughness": 0.77
+}

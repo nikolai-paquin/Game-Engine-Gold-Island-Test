@@ -1,0 +1,12 @@
+{
+  "name": "scree",
+  "from": "natural-textures",
+  "preset": "gravel",
+  "tile": 3,
+  "mean": [
+    115,
+    111,
+    103
+  ],
+  "roughness": 0.9
+}

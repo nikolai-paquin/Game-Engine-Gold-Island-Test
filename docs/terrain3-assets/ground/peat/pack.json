@@ -1,0 +1,12 @@
+{
+  "name": "peat",
+  "from": "natural-textures",
+  "preset": "peat",
+  "tile": 2,
+  "mean": [
+    64,
+    39,
+    22
+  ],
+  "roughness": 0.68
+}

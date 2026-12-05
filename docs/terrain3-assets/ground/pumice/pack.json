@@ -1,0 +1,12 @@
+{
+  "name": "pumice",
+  "from": "natural-textures",
+  "preset": "pumice",
+  "tile": 4,
+  "mean": [
+    182,
+    178,
+    168
+  ],
+  "roughness": 0.82
+}

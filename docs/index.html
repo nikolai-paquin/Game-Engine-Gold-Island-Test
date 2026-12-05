@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Gold Island</title>
+<style>html,body{color:#f3ead2;background:#0b0c0e;height:100%;margin:0;font:13px/1.4 system-ui,sans-serif;overflow:hidden}#stage{position:fixed;inset:0}#hud{text-shadow:0 1px 3px #000a;pointer-events:none;opacity:.85;white-space:pre;position:fixed;bottom:12px;left:14px}#zone{letter-spacing:.04em;text-shadow:0 1px 4px #000c;pointer-events:none;font-size:15px;position:fixed;top:12px;left:14px}#load{color:#cfcfcf;background:#070707;place-items:center;transition:opacity .9s;display:grid;position:fixed;inset:0}#load:before{content:"";opacity:.5;mix-blend-mode:screen;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  .16 .16 .16 0 -.14'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");position:absolute;inset:0}#load:after{content:"";pointer-events:none;background:radial-gradient(at 50% 46%,#ffffff0b 0%,#0000 45%,#000000a0 100%);position:absolute;inset:0}#load.done{opacity:0;pointer-events:none}#load-box{z-index:1;justify-items:center;gap:30px;width:min(440px,76vw);display:grid;position:relative}#load-mark{will-change:transform;width:132px;height:132px;animation:7s linear infinite load-spin}#load-mark svg{filter:drop-shadow(0 0 5px #eeebe459);width:100%;height:100%;display:block;overflow:visible}@keyframes load-spin{to{transform:rotate(360deg)}}#load-bar{width:100%;height:20px;position:relative}#load-bar>i{-webkit-mask:var(--rule);-webkit-mask:var(--rule);mask:var(--rule);position:absolute;inset:0}#load-rest{background:#fff3}#load-meter{overflow:hidden}#load-fill{will-change:transform;background:linear-gradient(90deg,#eeebe49e calc(100% - 40px),#eeebe400);transition:transform .7s cubic-bezier(.3,.6,.3,1);position:absolute;inset:0 0 0 -40px;transform:translate(-100%)}#load-text{letter-spacing:.22em;text-transform:uppercase;color:#a9a9a9;align-items:baseline;gap:14px;margin-top:-18px;font-size:11px;display:flex}#load-count{color:#6f6f6f;font-variant-numeric:tabular-nums}#load-time{letter-spacing:.08em;color:#7d7d7d;font-variant-numeric:tabular-nums;margin-top:-18px;font-size:11px}#load-stages{letter-spacing:.12em;text-transform:uppercase;color:#555;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:0;padding:0;font-size:11px;list-style:none;display:flex}#load-stages li:before{content:"○ "}#load-stages li.done{color:#8a8a8a}#load-stages li.done:before{content:"● "}#load-stages li.doing{color:#f1ece2}#load-stages li.doing:before{content:"◐ "}#load.failed #load-stages{display:none}#load.failed #load-mark{opacity:.4;animation-play-state:paused}#load.failed #load-text{text-transform:none;letter-spacing:.02em;color:#e0b0a0;text-align:center;font-size:13px}@media (prefers-reduced-motion:reduce){#load-mark{animation-duration:40s}}#start{cursor:pointer;text-align:center;background:#0006;place-items:center;font-size:17px;display:none;position:fixed;inset:0}</style>
+  <script type="module" crossorigin src="./assets/index-DImknavM.js"></script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="zone"></div>
+<div id="hud"></div>
+<div id="start"><div>Click to walk<br><small>WASD move · Shift run · Space jump · C dive / surface (in deep water) · V first / third person · Esc release</small></div></div>
+<div id="load" role="status" aria-live="polite">
+  <div id="load-box">
+    <div id="load-mark"><svg viewBox="0 0 200 200" fill="none" stroke="#fbf9f6" aria-hidden="true">
+      <circle cx="100" cy="100" r="92" stroke-opacity=".3" stroke-width="1.4"/>
+      <g stroke-width="2"><circle cx="100" cy="100" r="80"/><circle cx="100" cy="100" r="73.5"/><g stroke-width="2.4"><circle cx="100.00" cy="74.30" r="30"/><circle cx="122.26" cy="112.85" r="30"/><circle cx="77.74" cy="112.85" r="30"/></g></g>
+    </svg></div>
+    <div id="load-bar"><i id="load-rest"></i><i id="load-meter"><b id="load-fill"></b></i></div>
+    <div id="load-text"><span id="load-what">Raising the island</span><span id="load-count">0%</span></div>
+    <div id="load-time"></div>
+    <ol id="load-stages" aria-label="What is being made"></ol>
+  </div>
+</div>
+</body>
+</html>

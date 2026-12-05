@@ -1,0 +1,12 @@
+{
+  "name": "ice",
+  "from": "natural-textures",
+  "preset": "frosted-ice",
+  "tile": 5,
+  "mean": [
+    234,
+    244,
+    255
+  ],
+  "roughness": 0.17
+}

@@ -1,0 +1,12 @@
+{
+  "name": "tundra",
+  "from": "natural-textures",
+  "preset": "tundra",
+  "tile": 3,
+  "mean": [
+    99,
+    96,
+    58
+  ],
+  "roughness": 0.74
+}

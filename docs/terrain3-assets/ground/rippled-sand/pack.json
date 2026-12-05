@@ -1,0 +1,12 @@
+{
+  "name": "rippled-sand",
+  "from": "natural-textures",
+  "preset": "sand-dunes",
+  "tile": 4,
+  "mean": [
+    214,
+    166,
+    106
+  ],
+  "roughness": 0.95
+}

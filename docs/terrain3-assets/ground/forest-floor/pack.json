@@ -1,0 +1,12 @@
+{
+  "name": "forest-floor",
+  "from": "natural-textures",
+  "preset": "forest-floor",
+  "tile": 0.7,
+  "mean": [
+    122,
+    81,
+    34
+  ],
+  "roughness": 0.7
+}

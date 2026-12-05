@@ -1,0 +1,12 @@
+{
+  "name": "basalt",
+  "from": "natural-textures",
+  "preset": "basalt",
+  "tile": 6,
+  "mean": [
+    52,
+    50,
+    49
+  ],
+  "roughness": 0.57
+}

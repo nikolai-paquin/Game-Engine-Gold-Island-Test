@@ -1,0 +1,12 @@
+{
+  "name": "sand",
+  "from": "natural-textures",
+  "preset": "sand",
+  "tile": 3,
+  "mean": [
+    179,
+    159,
+    126
+  ],
+  "roughness": 0.81
+}

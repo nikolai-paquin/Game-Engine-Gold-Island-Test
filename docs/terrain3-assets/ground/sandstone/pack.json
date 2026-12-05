@@ -1,0 +1,12 @@
+{
+  "name": "sandstone",
+  "from": "natural-textures",
+  "preset": "sandstone",
+  "tile": 6,
+  "mean": [
+    180,
+    134,
+    93
+  ],
+  "roughness": 0.85
+}

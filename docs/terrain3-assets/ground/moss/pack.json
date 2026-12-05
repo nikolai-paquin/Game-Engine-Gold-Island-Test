@@ -1,0 +1,13 @@
+{
+  "name": "moss",
+  "from": "natural-textures",
+  "preset": "moss",
+  "tile": 3,
+  "note": "Was the pack `grass`, a stand-in until Natural Textures had a grass preset.",
+  "mean": [
+    94,
+    117,
+    39
+  ],
+  "roughness": 0.74
+}

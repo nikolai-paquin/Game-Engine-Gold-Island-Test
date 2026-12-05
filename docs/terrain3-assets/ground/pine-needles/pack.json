@@ -1,0 +1,12 @@
+{
+  "name": "pine-needles",
+  "from": "natural-textures",
+  "preset": "pine-needles",
+  "tile": 0.5,
+  "mean": [
+    81,
+    53,
+    30
+  ],
+  "roughness": 0.61
+}

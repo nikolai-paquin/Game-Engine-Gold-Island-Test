@@ -1,0 +1,12 @@
+{
+  "name": "ash",
+  "from": "natural-textures",
+  "preset": "ash",
+  "tile": 3,
+  "mean": [
+    167,
+    163,
+    157
+  ],
+  "roughness": 0.99
+}
