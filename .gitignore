@@ -3,3 +3,5 @@ node_modules/
 # The cooked rock: about 1 GB of built rock for this machine's dev server (v5/cook.md). Too large for GitHub;
 # the public site builds the rock in the visitor's browser instead.
 public/cooked-v5/
+# The working notes: kept on this machine only (the owner, 5 December).
+MISSING*.md
