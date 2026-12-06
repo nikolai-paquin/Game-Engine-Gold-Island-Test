@@ -39,6 +39,56 @@
   #load.failed #load-mark { animation-play-state: paused; opacity: .4; }
   #load.failed #load-text { text-transform: none; letter-spacing: .02em; font-size: 13px; color: #e0b0a0; text-align: center; }
   @media (prefers-reduced-motion: reduce) { #load-mark { animation-duration: 40s; } }
+  #load { z-index: 10; }
+  /* The controls (v5/controls.ts): each key an outlined cap over the outline of its body, the cap going down when pressed. */
+  .ctl { display: grid; justify-items: center; gap: 6px; text-align: center; }
+  .ctl-art { display: grid; place-items: center; height: 132px; perspective: 520px; }
+  .ctl-tilt { display: grid; justify-items: center; gap: 14px; transform: rotateX(26deg); }
+  .ctl-row { display: flex; gap: 9px; align-items: center; }
+  .ctl-name { font-size: 14px; letter-spacing: .16em; text-transform: uppercase; color: #f1ece2; }
+  .ctl-note { font-size: 12px; letter-spacing: .02em; color: #8a8a8a; }
+  .arrow { color: #8a8a8a; font-size: 15px; }
+  .key, .mouse { position: relative; display: block; filter: drop-shadow(0 0 4px rgb(238 235 228 / .22)); }
+  .key { min-width: 46px; height: 46px; }
+  .key::before, .mouse::before { content: ""; position: absolute; inset: 0; transform: translateY(9px); border: 1.5px solid rgb(238 235 228 / .42); border-radius: 10px; }
+  .key > b { position: relative; display: grid; place-items: center; box-sizing: border-box; height: 100%; padding: 0 14px; border: 1.5px solid #eeebe4; border-radius: 10px; background: var(--ctl-bg, #0a0a0a);
+    font: 600 13px/1 system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #f1ece2; will-change: transform; animation: key-press 2.8s var(--at, 0s) infinite both; }
+  .key > b::after { content: ""; position: absolute; inset: 0; border-radius: 8px; background: rgb(238 235 228 / .24); opacity: 0; animation: key-lit 2.8s var(--at, 0s) infinite both; }
+  .key.mid > b { min-width: 88px; } .key.wide > b { min-width: 210px; }
+  .key.held > b { animation-name: key-hold; } .key.held > b::after { animation-name: key-held-lit; }
+  @keyframes key-press { 0%, 10%, 40%, 100% { transform: none; } 17%, 32% { transform: translateY(7px); } }
+  @keyframes key-lit { 0%, 10%, 40%, 100% { opacity: 0; } 17%, 32% { opacity: 1; } }
+  @keyframes key-hold { 0%, 6%, 84%, 100% { transform: none; } 13%, 76% { transform: translateY(7px); } }
+  @keyframes key-held-lit { 0%, 6%, 84%, 100% { opacity: 0; } 13%, 76% { opacity: 1; } }
+  .mouse { width: 48px; height: 74px; }
+  .mouse::before { border-radius: 24px; }
+  .mouse > b { position: absolute; inset: 0; box-sizing: border-box; border: 1.5px solid #eeebe4; border-radius: 24px; background: var(--ctl-bg, #0a0a0a); }
+  .mouse > b::before { content: ""; position: absolute; left: 0; right: 0; top: 44%; border-top: 1.5px solid rgb(238 235 228 / .45); }
+  .mouse > b > i { position: absolute; left: 50%; top: 9px; width: 5px; height: 14px; margin-left: -4px; border: 1.5px solid #eeebe4; border-radius: 5px; background: var(--ctl-bg, #0a0a0a); }
+  .mouse.look { will-change: transform; animation: mouse-look 2.8s ease-in-out infinite; }
+  .mouse.wheel > b > i { animation: mouse-wheel 1.4s ease-in-out infinite; }
+  @keyframes mouse-look { 0%, 100% { transform: translateX(-22px); } 50% { transform: translateX(22px); } }
+  @keyframes mouse-wheel { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(6px); } }
+  #load-keys { display: grid; justify-items: center; gap: 8px; width: 100%; padding-top: 22px; border-top: 1px solid rgb(255 255 255 / .09); }
+  #load-keys > h2, #keys-box h2 { margin: 0; font-size: 11px; font-weight: 400; letter-spacing: .22em; text-transform: uppercase; color: #6f6f6f; }
+  .ctl-stack { display: grid; }
+  .ctl-stack > .ctl { grid-area: 1 / 1; opacity: 0; will-change: opacity; }
+  .ctl-dots { display: flex; gap: 7px; margin-top: 6px; }
+  .ctl-dots > i { width: 5px; height: 5px; border-radius: 50%; background: #cfcfcf; opacity: .25; }
+  #load.failed #load-keys { display: none; }
+  kbd { font: 600 11px/1 system-ui, sans-serif; padding: 2px 5px; border: 1px solid currentColor; border-radius: 4px; opacity: .8; }
+  #keys-button, #keys-close { font: inherit; color: #f3ead2; background: #0b0c0e8c; border: 1px solid #f3ead244; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+  #keys-button { position: fixed; right: 14px; top: 12px; z-index: 4; }
+  #keys-button:hover, #keys-close:hover { border-color: #f3ead2aa; }
+  #keys { position: fixed; inset: 0; z-index: 5; display: none; place-items: center; background: #0008; }
+  #keys.open { display: grid; }
+  #keys-box { --ctl-bg: #0d0e10; box-sizing: border-box; width: min(1020px, 94vw); max-height: 92vh; overflow: auto; padding: 22px 26px 20px; background: #0d0e10f2; border: 1px solid #f3ead22a; border-radius: 14px; }
+  #keys-box header { display: flex; justify-content: space-between; align-items: center; }
+  #keys-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 18px 14px; margin: 8px 0 18px; }
+  #keys-grid .ctl-name { font-size: 13px; letter-spacing: .1em; }
+  #keys-more { margin: 0; padding-top: 14px; border-top: 1px solid #f3ead21c; text-align: center; color: #8a8a8a; font-size: 12px; }
+  @media (max-height: 760px) { #load-box { gap: 20px; } #load-mark { width: 84px; height: 84px; } }
+  @media (prefers-reduced-motion: reduce) { .key > b, .key > b::after, .mouse.look, .mouse.wheel > b > i { animation: none; } }
   #start { position: fixed; inset: 0; display: none; place-items: center; background: #0006; cursor: pointer; font-size: 17px; text-align: center; }
 </style>
 </head>
@@ -57,6 +107,7 @@
     <div id="load-text"><span id="load-what">Raising the island</span><span id="load-count">0%</span></div>
     <div id="load-time"></div>
     <ol id="load-stages" aria-label="What is being made"></ol>
+    <div id="load-keys" aria-hidden="true"></div>
   </div>
 </div>
 <script type="module" src="/v5/main.ts"></script>

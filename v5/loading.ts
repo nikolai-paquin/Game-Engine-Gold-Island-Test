@@ -1,5 +1,7 @@
 // The loading screen: how far the island has got, and what is being made. The mark spins and the bar slides on the
 // browser's own compositor, so both keep moving while the page's thread is busy building.
+import './controls';
+
 const root = document.getElementById('load')!, fill = document.getElementById('load-fill')!, label = document.getElementById('load-what')!, count = document.getElementById('load-count')!;
 let shown = 0, paused = -1e9;
 
