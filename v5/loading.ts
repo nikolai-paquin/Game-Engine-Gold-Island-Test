@@ -47,7 +47,7 @@ export const begin = (kind: string) => { KEY = `island-load:${kind}:${location.s
 // `step` have given, and the rocks by their own number. How many there will be is not known until they are made: it
 // is what the last load on this browser counted, or failing that the figure counted here for each quality on
 // 6 December (a load that makes more than that raises it).
-const ASSETS: Record<string, number> = { phone: 221, low: 221, medium: 244, high: 244 };
+const ASSETS: Record<string, number> = { phone: 203, low: 221, medium: 244, high: 244 };
 const named = new Set<string>(); let rocks = 0, of = 0;
 const made = () => named.size + rocks;
 const marks: [number, number][] = [[0, 0]];
@@ -79,7 +79,7 @@ const show = () => {
   bar = shown >= 1 ? 1 : Math.max(bar, part);
   // (the light's solid part reaches this share of the bar; its 40px soft edge runs on ahead and off the end)
   fill.style.transform = `translateX(calc(${(bar - 1) * 100}% + ${(80 - bar * 40).toFixed(1)}px))`;
-  { const n = made(); if (n > of && of) of = n; count.textContent = `${Math.round(bar * 100)}%${n ? ` · ${(shown >= 1 ? Math.max(n, of) : n).toLocaleString('en')}${of ? ` of ${of.toLocaleString('en')}` : ''} assets` : ''}`; }
+  { const n = made(); /* (a finished load made what it made, whatever was expected) */ if ((n > of && of) || (shown >= 1 && n)) of = n; count.textContent = `${Math.round(bar * 100)}%${n ? ` · ${n.toLocaleString('en')}${of ? ` of ${of.toLocaleString('en')}` : ''} assets` : ''}`; }
   if (clock) clock.textContent = shown >= 1 ? `${time(gone)}` : before ? `${time(gone)} so far · ${left}` : `${time(gone)} so far · first load here, so no estimate yet`;
   let doing = 0;
   for (let i = 0; i < STAGES.length; i++) if (shown >= STAGES[i][0]) doing = i;

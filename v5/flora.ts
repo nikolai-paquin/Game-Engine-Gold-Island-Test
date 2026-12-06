@@ -7,7 +7,7 @@
 //  - the grove: trees, big stones and logs, placed once over the whole island. Far trees are the tool's impostors.
 //  - the ring: ferns, fallen leaves and small shrubs, laid cell by cell round the walker as they walk.
 // (The grass itself is the field in grass.ts.)
-import { params, settings } from './settings';
+import { params, settings, quality } from './settings';
 import { step, words } from './loading';
 import { wind } from './wind';
 import * as THREE from 'three/webgpu';
@@ -205,7 +205,27 @@ const RING_ALL: Spec[] = [
   { id: 'brain-coral', detail: 0.4, scale: [0.8, 1.6], reach: 40, at: (p) => sunk(p, -4, -30) * 0.05 * p.reefy },
   { id: 'dulse', detail: 0.4, scale: [1, 1.8], reach: 35, at: (p) => sunk(p, -2.8, -20) * 0.2 * p.reefy },
 ];
-const RING: Spec[] = FEWER ? RING_ALL.filter((r) => !LEFT_OUT.has(r.id)).map((r) => (r.reach && r.reach !== SEA_REACH ? { ...r, reach: r.reach * NEARER } : r)) : RING_ALL;
+// A phone has not the memory for every kind of tree (each kind is its own models and its own pictures: with all
+// twenty-seven the page held over a gigabyte, and Safari on an iPhone took it away half way through the load). So on
+// the phone preset each tree stands in one colour and one form (a kind's other colours stand as its first), and the
+// kinds that are few on the island are left out.
+const LEAN = quality() === 'phone';
+const NOT_ON_PHONE = new Set(['elm', 'alder', 'cloud-pine', 'stone-pine', 'hydrangea', 'hazel', 'azalea', 'mossy-log', 'driftwood-branch']);
+const fewerKinds = (specs: Spec[]): Spec[] => {
+  if (!LEAN) return specs;
+  const first = new Map<string, Spec & { ats: Weight[] }>();
+  for (const s of specs) {
+    if (NOT_ON_PHONE.has(s.id)) continue;
+    const had = first.get(s.id);
+    if (had) { had.ats.push(s.at); continue; }
+    const ats = [s.at], one: Spec & { ats: Weight[] } = { ...s, variants: 1, ats, at: (p) => { let sum = 0; for (const at of ats) sum += at(p); return sum; } };
+    first.set(s.id, one);
+  }
+  return [...first.values()];
+};
+// (and on a phone each ground plant is one model: no second form of it, and no fuller one for the copies at the
+// walker's feet, which between them were a fifth of what the page held)
+const RING: Spec[] = (FEWER ? RING_ALL.filter((r) => !LEFT_OUT.has(r.id)).map((r) => (r.reach && r.reach !== SEA_REACH ? { ...r, reach: r.reach * NEARER } : r)) : RING_ALL).map((r) => (LEAN ? { ...r, variants: 1, close: undefined } : r));
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
@@ -247,7 +267,8 @@ export async function plantIsland(game: Game) {
     if (!g) { const base = growPlant(spec.id, { ...spec.changes, detail: spec.detail }); g = v ? growPlant(spec.id, { ...spec.changes, detail: spec.detail, seed: ((base.recipe.seed as number) + v * 1013) >>> 0 }) : base; grown.set(key, g); }
     return g;
   };
-  const all = [...TREES, ...BAMBOO, ...SHRUBS, ...ORCHARD, ...SOLIDS, ...RING];
+  const [trees, bamboo, shrubs, orchard, logs] = [TREES, BAMBOO, SHRUBS, ORCHARD, SOLIDS].map(fewerKinds);
+  const all = [...trees, ...bamboo, ...shrubs, ...orchard, ...logs, ...RING];
   const wanted = { bark: new Set<string>(), leaf: new Set<string>() };
   for (const [i, spec] of all.entries()) {
     await step(0.1 + 0.05 * i / all.length, `Growing ${words(spec.id)}`);
@@ -362,7 +383,8 @@ export async function plantIsland(game: Game) {
     const kinds = lists.size;
     for (const [key, l] of lists) {
       await step(from + (to - from) * (0.15 + 0.85 * made++ / kinds), `${verb} ${words(l.spec.id)}`);
-      const { g, plant, meshes } = partsOf(l.spec, l.v), n = l.at.length / 4;
+      // (a tree's own parts are made below, by the tool's forest; only a log's or a stone's are wanted here)
+      const { g, plant, meshes } = into === grove ? { g: growOf(l.spec, l.v), plant: null as never, meshes: [] } : partsOf(l.spec, l.v), n = l.at.length / 4;
       if (into === grove) {
         // A tree or shrub is the Foliage tool's own, drawn its own way: the grown plant near the eye with its baked
         // bark, then its game forms (its leaves thinned to a budget, near and far), then its impostor; and its
@@ -372,12 +394,17 @@ export async function plantIsland(game: Game) {
         const detailed = clocked('plant', () => createPlant(g.geometry, g.recipe, (l.spec.sharp ? packs : { ...packs, barkQuality: 'baked' }) as never));
         // (the game forms are thinned from the very plant drawn near the eye. They were thinned from the recipe at
         // full detail, three times the leaves of the plant drawn here, so a tree grew thicker as it was walked away from)
-        const bake = await clocked('thin', () => bakeGamePlant(renderer as never, g.recipe, { from: g.geometry as never, plant: packs as never, nearBudget: l.spec.budget ?? (tree ? 7500 : 4000), farBudget: tree ? 1800 : 900 }));
+        // (on a phone the thinned forms are lighter and their bark's pictures a quarter the size)
+        const bake = await clocked('thin', () => bakeGamePlant(renderer as never, g.recipe, { from: g.geometry as never, plant: packs as never, nearBudget: LEAN ? (tree ? 3500 : 2000) : l.spec.budget ?? (tree ? 7500 : 4000), farBudget: LEAN ? (tree ? 1200 : 600) : tree ? 1800 : 900, ...(LEAN ? { nearBarkSize: 256, farBarkSize: 128 } : {}) }));
         // (the blue cedar's far form comes out black on WebGPU: its thinned needles lose their colour, so from 42 m to
         // 120 m the tree was a black shape that turned blue as it was walked up to. Its near form is used that far
         // instead, and its impostor is baked from that. See MISSING-V3.md.)
         const far = /cedar/.test(l.spec.id) ? bake.near : bake.farLeaf ?? bake.far;
-        woods.push({ name: l.spec.id, levels: [{ object: detailed, until: l.spec.levels?.[0] ?? (tree ? 14 : 11) }, { object: bake.near as THREE.Object3D, until: l.spec.levels?.[1] ?? (tree ? 42 : 28) }, { object: far as THREE.Object3D, until: l.spec.levels?.[2] ?? (tree ? 120 : 70), castShadow: tree }, await clocked('impostor', () => impostorLevelAsync(renderer as never, far as THREE.Object3D, { wind: detailed.wind }))] });
+        const levels = [{ object: detailed, until: l.spec.levels?.[0] ?? (tree ? 14 : 11) }, { object: bake.near as THREE.Object3D, until: l.spec.levels?.[1] ?? (tree ? 42 : 28) }, { object: far as THREE.Object3D, until: l.spec.levels?.[2] ?? (tree ? 120 : 70), castShadow: tree }, await clocked('impostor', () => impostorLevelAsync(renderer as never, far as THREE.Object3D, { wind: (LEAN ? (bake.near as Partial<Plant>).wind : null) ?? detailed.wind }))];
+        // (and on a phone the grown tree itself is never drawn: its thinned near form stands in for it from the
+        // first step, so the grown tree's model is not kept, by the page or by the graphics card)
+        if (LEAN) { levels.shift(); grown.delete(`${l.spec.id}|${JSON.stringify(l.spec.changes ?? {})}|${l.spec.detail}|${l.v}`); }
+        woods.push({ name: l.spec.id, levels } as ForestSpecies);
         const positions = new Float32Array(n * 3), yaw = new Float32Array(n), scale = new Float32Array(n);
         // (each tree is set on the lowest ground under its foot, so that on a slope the downhill side of its base is in
         // the ground and not in the air; at a cliff's edge by no more than a metre, or it would be sunk to the cliff's foot)
@@ -408,14 +435,15 @@ export async function plantIsland(game: Game) {
       lists.delete(key);
     }
   };
-  await layer([0.16, 0.18, 'Setting'], SOLIDS, 5, 11, solids);
-  await layer([0.18, 0.32, 'Planting'], ORCHARD, 6.2, 12, grove, { rows: 0.5, where: (p) => (p.orchard > 0.55 && p.above > 3 ? 1 : 0) });
-  await layer([0.32, 0.76, 'Planting'], TREES, 4, 13, grove, { where: (p) => (p.orchard < 0.3 ? 1 : 0) });
-  await layer([0.76, 0.8, 'Planting'], BAMBOO, 2.3, 16, grove);
-  await layer([0.8, 0.91, 'Planting'], SHRUBS, 3.6, 14, grove, { where: (p) => (p.orchard < 0.3 ? 1 : 0) });
+  await layer([0.16, 0.18, 'Setting'], logs, 5, 11, solids);
+  await layer([0.18, 0.32, 'Planting'], orchard, 6.2, 12, grove, { rows: 0.5, where: (p) => (p.orchard > 0.55 && p.above > 3 ? 1 : 0) });
+  await layer([0.32, 0.76, 'Planting'], trees, 4, 13, grove, { where: (p) => (p.orchard < 0.3 ? 1 : 0) });
+  await layer([0.76, 0.8, 'Planting'], bamboo, 2.3, 16, grove);
+  await layer([0.8, 0.91, 'Planting'], shrubs, 3.6, 14, grove, { where: (p) => (p.orchard < 0.3 ? 1 : 0) });
   scene.add(solids);
   await step(0.91, 'Baking the bark');
-  await clocked('bark', () => prepareGameBark(renderer as never, woods.map((w) => w.levels[0].object)));
+  // (the grown trees' bark, baked ahead; a phone draws no grown tree)
+  if (!LEAN) await clocked('bark', () => prepareGameBark(renderer as never, woods.map((w) => w.levels[0].object)));
   await step(0.92, 'Standing the forest');
   // The far trees, baked. Foliage's forest chooses every tree's level on every frame and fills each level's buffers
   // again, the trees across the island too, which only ever show its last level (the impostor: one picture of the

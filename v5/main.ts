@@ -182,6 +182,8 @@ async function start() {
   // (contact shade is on unless ?shade=0; ?shade=mask leaves the grass field out of it; B switches it while walking.
   // ?gi=bounced draws the bounced-light path that failed here, to show why.)
   { const want = params.get('gi') === 'bounced' ? 'bounced' : settings.shade ? 'shaded' : 'plain'; if (want !== 'plain') await attempt('the contact shade', () => look.set(want)); }
+  // (a phone's pictures are made small before any more of them are sent to its graphics card: lean.ts)
+  if (spare) await attempt('the pictures made small', async () => { const { shrinkPictures } = await import('./lean'); const out = shrinkPictures(scene, (name) => (/^crag/.test(name) ? 128 : 512)); Object.assign(game, { shrunk: out }); return out; });
   await step(0.99, 'Preparing the materials');
   await attempt('the materials made ready', async () => {
     const was: [THREE.Object3D, boolean, number | undefined, boolean][] = [];

@@ -42,7 +42,7 @@ export const TOUCH = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coars
 document.documentElement.classList.toggle('touch', TOUCH || params.has('touch'));
 
 export const PRESETS: Record<Quality, Settings> = {
-  phone: { pixels: 0.6, grass: 0.3, mirror: false, sunShadow: false, shade: false, blur: false, air: false, animals: 'none', birds: true, plants: 'least', trees: 'least', shadows: 'least', rock: 'small' },
+  phone: { pixels: 0.6, grass: 0.3, mirror: false, sunShadow: false, shade: false, blur: false, air: false, animals: 'none', birds: false, plants: 'least', trees: 'least', shadows: 'least', rock: 'small' },
   low: { pixels: 1.2, grass: 0.45, mirror: false, sunShadow: false, shade: false, blur: false, air: false, animals: 'few', birds: true, plants: 'fewer', trees: 'lighter', shadows: 'coarse', rock: 'full' },
   medium: { pixels: 1.6, grass: 0.7, mirror: true, sunShadow: true, shade: false, blur: false, air: true, animals: 'all', birds: true, plants: 'all', trees: 'full', shadows: 'fine', rock: 'full' },
   high: { pixels: 2, grass: 1, mirror: true, sunShadow: true, shade: true, blur: true, air: true, animals: 'all', birds: true, plants: 'all', trees: 'full', shadows: 'fine', rock: 'full' },
@@ -97,7 +97,7 @@ const guess = (): Quality => {
 };
 
 const ABOUT: Record<Quality, [string, string]> = {
-  phone: ['Phone', 'For a phone or tablet. The smallest picture, sparse grass, simple rock, no fish, and none of the effects.'],
+  phone: ['Phone', 'For a phone or tablet. The smallest picture, sparse grass, fewer kinds of tree, simple rock, no fish or birds, and none of the effects.'],
   low: ['Low', 'For a lighter laptop. A smaller picture, thinner grass, fewer plants and fish, no reflections or soft shading. Quickest to load.'],
   medium: ['Medium', 'Everything on the island, with a slightly smaller picture and the soft shading and far blur left off.'],
   high: ['High', 'The island as it was made, with every effect on. For a fast machine with plenty of memory.'],

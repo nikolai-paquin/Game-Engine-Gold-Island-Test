@@ -7,7 +7,7 @@
 // Crag can now stand rock from a mask (standMask) and draw many copies (standMany). The walls' places are still
 // worked out here from the map's cliff lines, and the copies drawn by levels.ts, as in the first island: the mask
 // stands a kit along a contour and this island's cliffs are a drawn line with a strength, not a contour.
-import { params, settings } from './settings';
+import { params, settings, quality } from './settings';
 import * as THREE from 'three/webgpu';
 import { dress, kitOf, normalise, type Recipe, type Rock } from '@crag/core';
 import { FIELDS } from './fields';
@@ -43,7 +43,10 @@ const turn = () => new Promise<void>((go) => { if (busy < MOST) { busy++; go(); 
 // built as before. To cook: `python3 v5/cook-receiver.py`, then open the island with `?cook` (cook.md).
 // (?rockfiles=0 does not read the files; ?rockstore=0 does not read or write the browser's store, for testing them)
 const COOKED = `${import.meta.env.BASE_URL}cooked-v5/rock${MAP === 1024 ? '' : `-${MAP}`}/`, query = params;
-const useStore = query.get('rockstore') !== '0', useFiles = query.get('rockfiles') !== '0';
+// (a phone keeps no rock in the browser's store: the store's copy is made while the page still holds its own, twice
+// the memory at the load's fullest, and the files are in the browser's own cache after a first visit anyway)
+const LEAN = quality() === 'phone';
+const useStore = query.get('rockstore') !== '0' && !LEAN, useFiles = query.get('rockfiles') !== '0';
 const nameOf = async (key: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)))].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
 let listed: Promise<Set<string>> | null = null;
 const cookedList = () => (listed ??= fetch(`${COOKED}index.json`, { cache: 'no-cache' }).then(async (r) => new Set<string>(r.ok && /json/.test(r.headers.get('content-type') ?? '') ? ((await r.json()) as string[]) : [])).catch(() => new Set<string>()));
@@ -70,14 +73,21 @@ const unpackRock = (bytes: ArrayBuffer): Rock => {
   };
   return back(JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 4, n)))) as Rock;
 };
+let reading = 0; const waiting: (() => void)[] = [];
+const gate = async () => { while (reading >= 2) await new Promise<void>((go) => waiting.push(go)); reading++; };
 const cooked = async (key: string): Promise<Rock | null> => {
   try {
     if (!useFiles) return null;
     const name = await nameOf(key);
     if (!(await cookedList()).has(name)) return null;
-    const got = await fetch(`${COOKED}${name}.rock`);
-    if (!got.ok || !got.body) return null;
-    return unpackRock(await new Response(got.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    // (on a phone two files at a time: each is held three times over while it is unpacked, and all of them at once
+    // was several hundred megabytes for a moment)
+    if (LEAN) await gate();
+    try {
+      const got = await fetch(`${COOKED}${name}.rock`);
+      if (!got.ok || !got.body) return null;
+      return unpackRock(await new Response(got.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    } finally { if (LEAN) { reading--; waiting.shift()?.(); } }
   } catch (err) { console.warn('A cooked rock could not be read; it is built instead:', err); return null; }
 };
 /** What this visit's rock came from, and the keys of all of it (for cooking). */
@@ -352,14 +362,17 @@ export function standCliffs(scene: THREE.Scene, map: IslandMap, groundAt: (x: nu
     // handing over from one level to the next by a dither, and copies out of sight still casting their shadows. (The
     // WebGL island had to write this itself, levels.ts; Crag has since taken the design in.) Its foot blend fades the
     // ground's colour onto each copy where it meets the land.
-    const piece = rock.pieces[0].bounds, count = rock.pieces[0].levels.length;
+    const piece = rock.pieces[0].bounds, count = rock.pieces[0].levels.length - (LEAN && rock.pieces[0].levels.length > 2 ? 1 : 0);
     const span = Math.hypot(piece.max[0] - piece.min[0], piece.max[1] - piece.min[1], piece.max[2] - piece.min[2]);
-    const f = Math.min(2.2, Math.max(0.7, span / 9)), until = [22 * f, 60 * f, 190 * f].slice(0, Math.max(0, count - 1));
+    const f = Math.min(2.2, Math.max(0.7, span / 9)), until = [22 * f, 60 * f, 190 * f].slice(count < rock.pieces[0].levels.length ? 1 : 0).slice(0, Math.max(0, count - 1));
     // (Crag's close-up detail is two things: a relief that marches each pixel's line of sight into the rock's height
     // map, and a fine grain. The relief cost 35 ms of a frame at the waterfall, where rock fills the view; standMany()
     // has no way to leave it out, so the rock's meshes are made first with the grain alone and handed to it as a
     // rock already loaded, which it draws as given. See MISSING-V2.md.)
-    const made = createRock(rock, { detail: { relief: 0, grain: 1 } }), lod = made.children[0] as THREE.LOD;
+    // (a phone is not given a rock's fullest mesh: the next one down is drawn from the first step, which leaves out
+    // most of the rock's triangles and of what the page and the card hold for it)
+    const levels = rock.pieces[0].levels, drawn = LEAN && levels.length > 2 ? ({ ...rock, pieces: [{ ...rock.pieces[0], levels: levels.slice(1) }, ...rock.pieces.slice(1)] } as Rock) : rock;
+    const made = createRock(drawn, { detail: { relief: 0, grain: 1 } }), lod = made.children[0] as THREE.LOD;
     const plain = { source: 'island', id: rock.id, pieces: [{ name: rock.pieces[0].name, bounds: rock.pieces[0].bounds, levels: lod.levels.map((l) => ({ geometry: (l.object as THREE.Mesh).geometry, material: (l.object as THREE.Mesh).material as THREE.MeshStandardNodeMaterial })) }], dispose() { /* (kept for the island's life) */ } };
     // (`compute`, with ?rocklists=card: each copy's level chosen on the graphics card. Measured here it was slower than
     // the page choosing (12.6 ms of page time standing against 5.5), and its first frame took 29 seconds to compile.)

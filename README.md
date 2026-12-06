@@ -22,10 +22,14 @@ setting; most act at once, and the ones that decide what a load builds (ground p
 near shadows, rock detail) are marked and take a reload. `?quality=low` in a link fixes the preset. See `v5/settings.ts`.
 
 On a phone or tablet the start screen also offers a Phone preset, below Low (the smallest picture, rock with
-256-pixel maps, no fish, plants and trees at their least), and the island is worked by touch: the left thumb walks
+small maps and without its fullest mesh, half the kinds of tree and none drawn as the full grown model, one model a
+ground plant, no fish or birds), and the island is worked by touch: the left thumb walks
 (a stick appears under it; pushed to its edge it runs), a finger dragged elsewhere looks, and there are Jump, Dive
 and View buttons. It can be held upright or on its side. See `v5/touch.ts`. `?touch` shows the touch controls on a
-computer, for testing. Tested only in a browser's phone emulation, not on a phone.
+computer, for testing. The preset is cut for memory: a phone's browser takes a page away when it holds too much
+(Safari on an iPhone 11 Pro reloaded the first version half way through its load, which held 1.4 GB of data and gave
+the graphics card another 1.5 GB; it now holds about 0.5 GB and 0.3 GB, measured in a desktop browser's phone
+emulation). The tools' pictures are made at full size and then reduced (`v5/lean.ts`). Not yet confirmed on a phone.
 
 The demo carries the rock already built (`docs/cooked-v5/`: about 460 MB at 1,024-pixel maps and 80 MB at 256 for
 phones, copied from `public/cooked-v5/rock/` and `rock-256/` by the build), so a visitor's browser downloads it and builds none. To cook it again after a change to the rock, see
