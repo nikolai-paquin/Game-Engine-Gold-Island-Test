@@ -1,6 +1,7 @@
 // The loading screen: how far the island has got, and what is being made. The mark spins and the bar slides on the
 // browser's own compositor, so both keep moving while the page's thread is busy building.
 import './controls';
+import { gpuNote } from './watch';
 
 const root = document.getElementById('load')!, fill = document.getElementById('load-fill')!, label = document.getElementById('load-what')!, count = document.getElementById('load-count')!;
 let shown = 0, paused = -1e9;
@@ -125,7 +126,7 @@ export function failed(why: string, err?: unknown) {
   over = true; clearInterval(ticking); if (clock) clock.textContent = ''; root.classList.add('failed'); label.textContent = `Could not build the island: ${why}`; count.textContent = '';
   const stack = String((err as Error)?.stack ?? '').split('\n').filter((l) => l.trim() && !l.includes(String((err as Error)?.message ?? '\0'))).slice(0, 7).map((l) => l.trim().replace(/https?:\/\/[^ )]*\//g, '').replace(/^at /, '')).join('\n');
   const detail = document.createElement('pre');
-  detail.id = 'load-detail'; detail.textContent = `${String((err as Error)?.name ?? '')}: ${String((err as Error)?.message ?? err ?? why)}\nat: ${at}\n${stack}`;
+  detail.id = 'load-detail'; detail.textContent = `${String((err as Error)?.name ?? '')}: ${String((err as Error)?.message ?? err ?? why)}\nat: ${at}\n${gpuNote()}\n${stack}`;
   label.after(detail);
 }
 
@@ -138,7 +139,7 @@ export function fault(err: unknown) {
   if (told) return; told = true;
   const box = document.createElement('pre');
   box.id = 'fault';
-  box.textContent = `Something went wrong: ${String((err as Error)?.message ?? err)}\n${String((err as Error)?.stack ?? '').split('\n').filter((l) => l.trim()).slice(0, 6).map((l) => l.trim().replace(/https?:\/\/[^ )]*\//g, '')).join('\n')}\n(tap to close)`;
+  box.textContent = `Something went wrong: ${String((err as Error)?.message ?? err)}\n${String((err as Error)?.stack ?? '').split('\n').filter((l) => l.trim()).slice(0, 6).map((l) => l.trim().replace(/https?:\/\/[^ )]*\//g, '')).join('\n')}\n${gpuNote()}\n(tap to close)`;
   box.addEventListener('click', () => box.remove());
   document.body.appendChild(box);
 }

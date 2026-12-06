@@ -3,6 +3,7 @@ import * as TSL from 'three/tsl';
 import { screenOutput, registerGPU } from '@foliage/three/gpu';
 import { createTerrain } from '@terrain/webgpu';
 import { step, loaded, failed, fault } from './loading';
+import { watchDevice } from './watch';
 import { advanceWind, wind } from './wind';
 import { buildMap, zoneAt, sample, EXTENT, LAKE, SEA, ZONE_NAMES } from './map';
 import { buildLand } from './land';
@@ -51,6 +52,7 @@ async function start() {
   }
   if (!(navigator as unknown as { gpu?: unknown }).gpu) throw new Error('this browser has no WebGPU');
   await renderer.init();
+  { const device = (renderer.backend as unknown as { device?: GPUDevice }).device; if (device) watchDevice(device); }
   if (!(renderer.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend) throw new Error('WebGPU could not be started here');
   renderer.shadowMap.enabled = true;
   // (?shadow=basic|pcf|vsm, for measuring)
@@ -338,7 +340,10 @@ async function start() {
   // (a device worked by touch has a stick and buttons on the screen: touch.ts)
   if (TOUCH || params.has('touch')) void import('./touch').then(({ touchControls }) => touchControls(player));
   await step(0.995, 'Looking round');
-  { const yaw0 = player.yaw; for (let k = 0; k < 12; k++) { player.yaw = yaw0 + (k * Math.PI) / 4; draw(0.016); await new Promise((r) => requestAnimationFrame(r)); } player.yaw = yaw0; last = performance.now(); }
+  // (a phone looks only ahead, and a fault in these frames does not stop it: turning all the way round sent everything
+  // round the walker to the graphics card inside a second, and on an iPhone 11 Pro the card refused a buffer there.
+  // What is behind is made ready when the walker turns to it.)
+  { const yaw0 = player.yaw; for (let k = 0; k < (spare ? 3 : 12); k++) { if (!spare) player.yaw = yaw0 + (k * Math.PI) / 4; if (spare) { try { draw(0.016); } catch (err) { fault(err); } } else draw(0.016); await new Promise((r) => requestAnimationFrame(r)); } player.yaw = yaw0; last = performance.now(); }
   if (params.has('spot')) goTo(game as never, params.get('spot')!);
   void loaded();
   requestAnimationFrame(frame);
