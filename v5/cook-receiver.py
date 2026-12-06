@@ -8,7 +8,9 @@ It listens on this machine only (127.0.0.1:5231) and writes only into that one f
 import os, re, sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'public', 'cooked-v5', 'rock')
+# (a folder's name may be given: `python3 v5/cook-receiver.py rock-256` for the phone's rock, cooked with ?rock=small&cook)
+FOLDER = sys.argv[1] if len(sys.argv) > 1 and re.match(r'^rock(-\d+)?$', sys.argv[1]) else 'rock'
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'public', 'cooked-v5', FOLDER)
 NAME = re.compile(r'^/([a-z0-9]{8,64}\.rock|index\.json)$')
 
 class Receiver(BaseHTTPRequestHandler):

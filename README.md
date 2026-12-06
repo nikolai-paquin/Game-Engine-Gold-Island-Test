@@ -19,10 +19,16 @@ from their own folders on this machine, and the build bundles what it uses of th
 A first visit opens on a start screen that asks for a quality (Low, Medium, High, with one suggested from the
 computer's cores and memory). The choice is kept in the browser. On the island, `O` or the Settings button opens every
 setting; most act at once, and the ones that decide what a load builds (ground plants, tree detail, animals, birds,
-near shadows) are marked and take a reload. `?quality=low` in a link fixes the preset. See `v5/settings.ts`.
+near shadows, rock detail) are marked and take a reload. `?quality=low` in a link fixes the preset. See `v5/settings.ts`.
 
-The demo carries the rock already built (`docs/cooked-v5/`, about 460 MB, copied from `public/cooked-v5/rock/` by the
-build), so a visitor's browser downloads it and builds none. To cook it again after a change to the rock, see
+On a phone or tablet the start screen also offers a Phone preset, below Low (the smallest picture, rock with
+256-pixel maps, no fish, plants and trees at their least), and the island is worked by touch: the left thumb walks
+(a stick appears under it; pushed to its edge it runs), a finger dragged elsewhere looks, and there are Jump, Dive
+and View buttons. It can be held upright or on its side. See `v5/touch.ts`. `?touch` shows the touch controls on a
+computer, for testing. Tested only in a browser's phone emulation, not on a phone.
+
+The demo carries the rock already built (`docs/cooked-v5/`: about 460 MB at 1,024-pixel maps and 80 MB at 256 for
+phones, copied from `public/cooked-v5/rock/` and `rock-256/` by the build), so a visitor's browser downloads it and builds none. To cook it again after a change to the rock, see
 [v5/cook.md](v5/cook.md).
 
 A small walkable island in three.js, built from the hand-drawn map and reference photos, using four sibling tools

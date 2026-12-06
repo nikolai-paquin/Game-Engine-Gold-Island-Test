@@ -9,6 +9,9 @@ three. The built rock can instead be read from files under `public/cooked-v5/roc
 - `public/cooked-v5/rock/<name>.rock`: one built rock, gzipped (119 files, 404 MB, cooked 2026-12-05 with the rock's
   maps at 1,024 pixels). `npm run build` copies this folder into `docs/`, so the site on GitHub Pages carries it
   and a visitor's browser builds no rock: a first visit to the built site took 1:19 here, against 4:43 building it.
+- `public/cooked-v5/rock-256/`: the phone preset's rock, maps at 256 pixels (119 files, 77 MB, cooked 2026-12-06),
+  also copied into `docs/`. To cook it again: `python3 v5/cook-receiver.py rock-256`, then open
+  `http://localhost:5230/?quality=phone&cook`.
 - `public/cooked-v5/rock-2048/`: the earlier cook at 2,048-pixel maps (985 MB), read with `?rockmap=2048`. Not in the
   site: with it the site would pass the 1 GB a Pages site may hold. It can be deleted.
 - `public/cooked-v5/rock/index.json`: the names that exist.

@@ -137,7 +137,8 @@ const SOLIDS: Spec[] = [
 const sunk = (p: Place, top: number, bottom: number) => (p.above < top && p.above > bottom ? 1 : 0);
 // (with fewer ground plants set (settings.ts) the flowers, fungi and the small things of the sea bed are left out, and
 // what is left is drawn seven tenths as far: fewer kinds to grow at the load and fewer draws a frame)
-const FEWER = settings.plants === 'fewer', NEARER = FEWER ? 0.7 : 1;
+// (and with the least, the phone's, under half as far)
+const FEWER = settings.plants !== 'all', NEARER = settings.plants === 'least' ? 0.45 : FEWER ? 0.7 : 1;
 const LEFT_OUT = new Set(['bluebell', 'wood-anemone', 'gentian', 'delphinium', 'grape-hyacinth', 'chrysanthemum', 'marsh-marigold', 'chanterelle', 'twig-scatter', 'yellow-flag', 'pondweed', 'hornwort', 'water-milfoil', 'sargassum', 'oarweed', 'bull-kelp', 'coralline-crust', 'sea-urchin', 'starfish', 'sea-anemone', 'tree-coral', 'sea-fan', 'dulse']);
 const SEA_REACH = 52 * NEARER;
 const RING_ALL: Spec[] = [
@@ -428,9 +429,10 @@ export async function plantIsland(game: Game) {
   // clone of a node material drops what the tool sets on it), with only its place wrapped. (?fartrees=0: the
   // tool's forest draws every tree at every distance, as before.)
   // (with lighter trees set, each tree is handed to its lighter forms at two thirds of the distance)
-  const LIGHTER = settings.trees === 'lighter';
-  if (LIGHTER) for (const w of woods) for (const l of w.levels as { until?: number }[]) if (l.until) l.until *= 0.66;
-  const FAR_FROM = LIGHTER ? 130 : 190, bakeFar = params.get('fartrees') !== '0';
+  // (and with the least, the phone's, at under half of it)
+  const SOONER = settings.trees === 'least' ? 0.45 : settings.trees === 'lighter' ? 0.66 : 1;
+  if (SOONER < 1) for (const w of woods) for (const l of w.levels as { until?: number }[]) if (l.until) l.until *= SOONER;
+  const FAR_FROM = SOONER < 0.5 ? 100 : SOONER < 1 ? 130 : 190, bakeFar = params.get('fartrees') !== '0';
   if (bakeFar) for (const w of woods) { const last = w.levels[w.levels.length - 1] as { until?: number }; last.until = FAR_FROM; }
   const forest = createForest(scene, renderer as never, woods, stood, { sun: game.light.sun, band: 0.18 });
   const farTrees = new THREE.Group(); farTrees.name = 'far-trees';

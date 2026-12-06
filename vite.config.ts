@@ -91,10 +91,13 @@ const site = (): Plugin => ({
     writeFileSync(resolve(out, '.nojekyll'), '');
     // (the cooked rock, so a visitor's browser reads it and builds none; with none cooked, an empty list, so the
     // page's question gets an answer and not a 404 in the console)
-    const rock = resolve(__dirname, 'public', 'cooked-v5', 'rock');
-    mkdirSync(resolve(out, 'cooked-v5', 'rock'), { recursive: true });
-    if (existsSync(resolve(rock, 'index.json'))) cpSync(rock, resolve(out, 'cooked-v5', 'rock'), { recursive: true, filter: (f) => !f.endsWith('.part') });
-    else writeFileSync(resolve(out, 'cooked-v5', 'rock', 'index.json'), '[]');
+    // (rock: the rock at 1,024-pixel maps; rock-256: the phone's)
+    for (const folder of ['rock', 'rock-256']) {
+      const rock = resolve(__dirname, 'public', 'cooked-v5', folder);
+      mkdirSync(resolve(out, 'cooked-v5', folder), { recursive: true });
+      if (existsSync(resolve(rock, 'index.json'))) cpSync(rock, resolve(out, 'cooked-v5', folder), { recursive: true, filter: (f) => !f.endsWith('.part') });
+      else writeFileSync(resolve(out, 'cooked-v5', folder, 'index.json'), '[]');
+    }
   },
 });
 

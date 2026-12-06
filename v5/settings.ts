@@ -1,4 +1,4 @@
-// What the island draws, as the player has it set: three presets (low, medium, high) and each setting on its own.
+// What the island draws, as the player has it set: the presets (phone, low, medium, high) and each setting on its own.
 // A weaker machine loads and plays the island with less of it; the rest see it whole.
 //
 // The choice is made on a start screen before anything is loaded (most of the cost is in what is built during the
@@ -28,25 +28,32 @@ export type Settings = {
   animals: 'all' | 'few' | 'none';
   birds: boolean;
   /** The plants on the ground and under water: every kind out to its full distance, or the main kinds nearer in. */
-  plants: 'all' | 'fewer';
+  plants: 'all' | 'fewer' | 'least';
   /** The trees: each kept in its full form to its usual distance, or handed to its lighter forms sooner. */
-  trees: 'full' | 'lighter';
-  /** The near shadow map's fineness. */
-  shadows: 'fine' | 'coarse';
+  trees: 'full' | 'lighter' | 'least';
+  /** The near shadow map's fineness (4,096, 2,048 or 1,024 pixels a side; below fine, only land, rock and trees cast). */
+  shadows: 'fine' | 'coarse' | 'least';
+  /** The rock's baked maps: 1,024 pixels a side, or 256 (a phone has not the memory for the full ones). */
+  rock: 'full' | 'small';
 };
-export type Quality = 'low' | 'medium' | 'high';
+export type Quality = 'phone' | 'low' | 'medium' | 'high';
+/** A device worked by touch: it is given controls on the screen (touch.ts) and offered the phone preset. */
+export const TOUCH = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
+document.documentElement.classList.toggle('touch', TOUCH || params.has('touch'));
 
 export const PRESETS: Record<Quality, Settings> = {
-  low: { pixels: 1.2, grass: 0.45, mirror: false, sunShadow: false, shade: false, blur: false, air: false, animals: 'few', birds: true, plants: 'fewer', trees: 'lighter', shadows: 'coarse' },
-  medium: { pixels: 1.6, grass: 0.7, mirror: true, sunShadow: true, shade: false, blur: false, air: true, animals: 'all', birds: true, plants: 'all', trees: 'full', shadows: 'fine' },
-  high: { pixels: 2, grass: 1, mirror: true, sunShadow: true, shade: true, blur: true, air: true, animals: 'all', birds: true, plants: 'all', trees: 'full', shadows: 'fine' },
+  phone: { pixels: 0.6, grass: 0.3, mirror: false, sunShadow: false, shade: false, blur: false, air: false, animals: 'none', birds: true, plants: 'least', trees: 'least', shadows: 'least', rock: 'small' },
+  low: { pixels: 1.2, grass: 0.45, mirror: false, sunShadow: false, shade: false, blur: false, air: false, animals: 'few', birds: true, plants: 'fewer', trees: 'lighter', shadows: 'coarse', rock: 'full' },
+  medium: { pixels: 1.6, grass: 0.7, mirror: true, sunShadow: true, shade: false, blur: false, air: true, animals: 'all', birds: true, plants: 'all', trees: 'full', shadows: 'fine', rock: 'full' },
+  high: { pixels: 2, grass: 1, mirror: true, sunShadow: true, shade: true, blur: true, air: true, animals: 'all', birds: true, plants: 'all', trees: 'full', shadows: 'fine', rock: 'full' },
 };
-/** The settings that only decide what a load builds: changing one is seen after a reload. */
-export const AT_LOAD: (keyof Settings)[] = ['animals', 'birds', 'plants', 'trees', 'shadows'];
+/** The settings that only decide what a load builds: changing one is seen after a reload. (On the phone preset the
+ * reflections and the long shadows are not made at all unless they are on at the load, to spare its memory.) */
+export const atLoad = (): (keyof Settings)[] => ['animals', 'birds', 'plants', 'trees', 'shadows', 'rock', ...(state.quality === 'phone' ? (['mirror', 'sunShadow'] as const) : [])];
 
 const KEY = 'island-settings';
 type Kept = { quality: Quality; own: Partial<Settings> };
-const isQuality = (q: unknown): q is Quality => q === 'low' || q === 'medium' || q === 'high';
+const isQuality = (q: unknown): q is Quality => q === 'phone' || q === 'low' || q === 'medium' || q === 'high';
 const kept = (): Kept | null => { try { const k = JSON.parse(localStorage.getItem(KEY) ?? 'null'); return k && isQuality(k.quality) ? { quality: k.quality, own: k.own && typeof k.own === 'object' ? k.own : {} } : null; } catch { return null; } };
 const keep = (k: Kept) => { try { localStorage.setItem(KEY, JSON.stringify(k)); } catch { /* (no storage: asked again next time) */ } };
 
@@ -57,7 +64,7 @@ const fromLink = (): Partial<Settings> => {
   set('pixels', Number(params.get('pixels')) > 0 ? Number(params.get('pixels')) : undefined);
   set('grass', Number(params.get('grass')) > 0 ? Number(params.get('grass')) : undefined);
   set('mirror', yes('mirror')); set('sunShadow', yes('trace')); set('shade', yes('shade')); set('blur', yes('dof')); set('air', yes('air')); set('birds', yes('birds'));
-  set('animals', one('animals', ['all', 'few', 'none'] as const)); set('plants', one('plants', ['all', 'fewer'] as const)); set('trees', one('trees', ['full', 'lighter'] as const)); set('shadows', one('shadows', ['fine', 'coarse'] as const));
+  set('animals', one('animals', ['all', 'few', 'none'] as const)); set('plants', one('plants', ['all', 'fewer', 'least'] as const)); set('trees', one('trees', ['full', 'lighter', 'least'] as const)); set('shadows', one('shadows', ['fine', 'coarse', 'least'] as const)); set('rock', one('rock', ['full', 'small'] as const));
   return out;
 };
 
@@ -71,7 +78,7 @@ export const quality = () => state.quality;
 /** Whether any setting differs from its preset's. */
 export const custom = () => (Object.keys(state.own) as (keyof Settings)[]).some((k) => state.own[k] !== PRESETS[state.quality][k]);
 /** Whether what is set now can only be seen after a reload. */
-export const wantsReload = () => AT_LOAD.some((k) => settings[k] !== loadedWith[k]);
+export const wantsReload = () => atLoad().some((k) => settings[k] !== loadedWith[k]);
 
 const heard: ((s: Settings) => void)[] = [];
 /** Has a part of the island told whenever a setting changes (and at once, with the settings as they are). */
@@ -84,15 +91,20 @@ export const set = <K extends keyof Settings>(k: K, v: Settings[K]) => { if (PRE
  * their cores (8: the plain M chips; 10 to 12: the Pro; more: the Max and up); a machine with little memory is low. */
 const guess = (): Quality => {
   const cores = navigator.hardwareConcurrency || 4, memory = (navigator as unknown as { deviceMemory?: number }).deviceMemory ?? 8;
-  if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || memory < 8 || cores <= 8) return 'low';
+  if (TOUCH && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) return 'phone';
+  if (memory < 8 || cores <= 8) return 'low';
   return cores <= 12 ? 'medium' : 'high';
 };
 
 const ABOUT: Record<Quality, [string, string]> = {
+  phone: ['Phone', 'For a phone or tablet. The smallest picture, sparse grass, simple rock, no fish, and none of the effects.'],
   low: ['Low', 'For a lighter laptop. A smaller picture, thinner grass, fewer plants and fish, no reflections or soft shading. Quickest to load.'],
   medium: ['Medium', 'Everything on the island, with a slightly smaller picture and the soft shading and far blur left off.'],
   high: ['High', 'The island as it was made, with every effect on. For a fast machine with plenty of memory.'],
 };
+
+/** The presets offered: the phone's only on a device worked by touch (or where it is already the one set). */
+const offered = (): Quality[] => [...(TOUCH || state.quality === 'phone' ? (['phone'] as const) : []), 'low', 'medium', 'high'];
 
 /** Settles the settings before anything is built: from the link, from an earlier visit, or by asking on the start screen. */
 export async function choose(): Promise<void> {
@@ -103,8 +115,8 @@ export async function choose(): Promise<void> {
     const host = document.getElementById('choose');
     if (host) {
       const suggested = guess();
-      host.innerHTML = `<div id="choose-box"><h1>Gold Island</h1><p>Choose how much of the island to draw. You can change it on the island at any time.</p>
-        <div id="choose-list">${(['low', 'medium', 'high'] as const).map((q) => `<button type="button" data-q="${q}"${q === suggested ? ' class="suggested"' : ''}><b>${ABOUT[q][0]}</b>${q === suggested ? '<i>Suggested for this computer</i>' : ''}<span>${ABOUT[q][1]}</span></button>`).join('')}</div></div>`;
+      host.innerHTML = `<div id="choose-box"><h1>Gold Island</h1><p>Choose how much of the island to draw. You can change it on the island at any time.</p><p class="choose-note">A first load takes 3 to 5 minutes, depending on your machine. Later visits are quicker.</p>
+        <div id="choose-list">${offered().map((q) => `<button type="button" data-q="${q}"${q === suggested ? ' class="suggested"' : ''}><b>${ABOUT[q][0]}</b>${q === suggested ? '<i>Suggested for this device</i>' : ''}<span>${ABOUT[q][1]}</span></button>`).join('')}</div></div>`;
       host.classList.add('open');
       state.quality = await new Promise<Quality>((resolve) => host.addEventListener('click', (ev) => { const q = (ev.target as HTMLElement).closest<HTMLElement>('[data-q]')?.dataset.q; if (isQuality(q)) resolve(q); }));
       host.classList.remove('open');
@@ -124,32 +136,34 @@ export async function choose(): Promise<void> {
 type Row = { key: keyof Settings; name: string; note: string; options: [string, Settings[keyof Settings]][] };
 const ON_OFF: [string, boolean][] = [['Off', false], ['On', true]];
 const ROWS: Row[] = [
-  { key: 'pixels', name: 'Picture size', note: 'How finely the picture is drawn', options: [['Small', 1.2], ['Medium', 1.6], ['Full', 2]] },
-  { key: 'grass', name: 'Grass', note: 'How thick the grass is', options: [['Thin', 0.45], ['Medium', 0.7], ['Full', 1]] },
+  { key: 'pixels', name: 'Picture size', note: 'How finely the picture is drawn', options: [['Least', 0.6], ['Small', 1.2], ['Medium', 1.6], ['Full', 2]] },
+  { key: 'grass', name: 'Grass', note: 'How thick the grass is', options: [['Sparse', 0.3], ['Thin', 0.45], ['Medium', 0.7], ['Full', 1]] },
   { key: 'mirror', name: 'Reflections', note: 'The land mirrored in the sea and wet sand', options: ON_OFF },
   { key: 'sunShadow', name: 'Long shadows', note: 'The sun\'s shadow traced across the island', options: ON_OFF },
   { key: 'shade', name: 'Soft shading', note: 'The soft dark where things meet', options: ON_OFF },
   { key: 'blur', name: 'Far blur', note: 'The distance a little out of focus', options: ON_OFF },
   { key: 'air', name: 'Sand and leaves in the air', note: 'Blowing sand, falling leaves, motes', options: ON_OFF },
-  { key: 'plants', name: 'Ground plants', note: 'Flowers, ferns, reeds, kelp and coral', options: [['Fewer', 'fewer'], ['All', 'all']] },
-  { key: 'trees', name: 'Tree detail', note: 'How far off a tree keeps its full form', options: [['Lighter', 'lighter'], ['Full', 'full']] },
+  { key: 'plants', name: 'Ground plants', note: 'Flowers, ferns, reeds, kelp and coral', options: [['Least', 'least'], ['Fewer', 'fewer'], ['All', 'all']] },
+  { key: 'trees', name: 'Tree detail', note: 'How far off a tree keeps its full form', options: [['Least', 'least'], ['Lighter', 'lighter'], ['Full', 'full']] },
   { key: 'animals', name: 'Fish and animals', note: 'In the lake, the sea and on the sand', options: [['None', 'none'], ['Fewer', 'few'], ['All', 'all']] },
   { key: 'birds', name: 'Birds', note: 'Gulls, ravens, seabirds and penguins', options: ON_OFF },
-  { key: 'shadows', name: 'Near shadows', note: 'How sharp the shadows close by are', options: [['Coarse', 'coarse'], ['Fine', 'fine']] },
+  { key: 'shadows', name: 'Near shadows', note: 'How sharp the shadows close by are', options: [['Least', 'least'], ['Coarse', 'coarse'], ['Fine', 'fine']] },
+  { key: 'rock', name: 'Rock detail', note: 'How fine the rock\'s surface is', options: [['Small', 'small'], ['Full', 'full']] },
 ];
 
 /** The panel on the island: the presets, every setting, and the frame rate to judge them by. `fps` says the frame rate now. */
 export function settingsPanel(fps: () => number) {
   const button = document.createElement('button');
   button.id = 'set-button'; button.type = 'button'; button.innerHTML = 'Settings <kbd>O</kbd>';
+
   const panel = document.createElement('div');
   panel.id = 'set'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Settings');
   document.body.append(button, panel);
   const draw = () => {
     const mark = (on: boolean) => (on ? ' class="on"' : '');
     panel.innerHTML = `<div id="set-box"><header><h2>Settings</h2><span id="set-fps"></span><button type="button" id="set-close">Close <kbd>O</kbd></button></header>
-      <div class="set-row set-quality"><div><b>Quality</b><small>${custom() ? 'Changed from the preset below' : 'Sets everything below at once'}</small></div><div class="set-options">${(['low', 'medium', 'high'] as const).map((q) => `<button type="button" data-quality="${q}"${mark(q === state.quality && !custom())}>${ABOUT[q][0]}</button>`).join('')}</div></div>
-      ${ROWS.map((r) => `<div class="set-row"><div><b>${r.name}</b><small>${r.note}${AT_LOAD.includes(r.key) ? ' · <em>after a reload</em>' : ''}</small></div><div class="set-options">${r.options.map(([label, v], i) => `<button type="button" data-key="${r.key}" data-i="${i}"${mark(settings[r.key] === v)}>${label}</button>`).join('')}</div></div>`).join('')}
+      <div class="set-row set-quality"><div><b>Quality</b><small>${custom() ? 'Changed from the preset below' : 'Sets everything below at once'}</small></div><div class="set-options">${offered().map((q) => `<button type="button" data-quality="${q}"${mark(q === state.quality && !custom())}>${ABOUT[q][0]}</button>`).join('')}</div></div>
+      ${ROWS.map((r) => `<div class="set-row"><div><b>${r.name}</b><small>${r.note}${atLoad().includes(r.key) ? ' · <em>after a reload</em>' : ''}</small></div><div class="set-options">${r.options.map(([label, v], i) => `<button type="button" data-key="${r.key}" data-i="${i}"${mark(settings[r.key] === v)}>${label}</button>`).join('')}</div></div>`).join('')}
       <footer>${wantsReload() ? '<span>Some changes are seen after a reload.</span><button type="button" id="set-reload">Reload now</button>' : '<span>Changes are kept for your next visit.</span>'}</footer></div>`;
   };
   const open = () => panel.classList.contains('open');

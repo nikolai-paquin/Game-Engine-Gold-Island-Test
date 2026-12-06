@@ -10,7 +10,9 @@ import { build, BUDGET, type Recipe, type Rock } from '@crag/core';
 const scope = self as unknown as { postMessage(message: { rock?: Rock; error?: string }, transfer: Transferable[]): void; onmessage: ((e: MessageEvent<{ recipe: Recipe; piece?: string; detail?: number; map?: number }>) => void) | null };
 scope.onmessage = (e) => {
   try {
-    for (const size of ['block', 'cliff']) (BUDGET as unknown as Record<string, { map: number }>)[size].map = e.data.map ?? 1024;
+    // (below 1,024 the smaller rocks' maps are held to the same size too: a phone's whole island of rock is then a sixth of a gigabyte)
+    const map = e.data.map ?? 1024, budget = BUDGET as unknown as Record<string, { map: number }>;
+    budget.block.map = budget.cliff.map = map; budget.boulder.map = Math.min(1024, map); budget.stone.map = Math.min(512, map);
     const rock = build(e.data.recipe, { ...(e.data.piece ? { piece: e.data.piece } : {}), /* (half of each level's triangle budget, which Crag doubled for its fullest level on 2026-12-01: an island of rock wants the lighter one) */ detail: e.data.detail ?? 0.5 }), transfer: Transferable[] = [];
     for (const p of rock.pieces) for (const l of p.levels) for (const a of [l.positions, l.normals, l.tangents, l.uvs, l.indices, l.weld, l.maps?.colour, l.maps?.normal, l.maps?.orm, l.maps?.height]) if (a) transfer.push(a.buffer as ArrayBuffer);
     scope.postMessage({ rock }, transfer);

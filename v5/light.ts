@@ -63,7 +63,7 @@ export function createLight(renderer: THREE.WebGPURenderer, scene: THREE.Scene, 
   sun.shadow.intensity = 0.62;
   scene.environmentIntensity = 1.35;
   // (settings.ts: a coarser map on a weaker machine)
-  const MAP = settings.shadows === 'coarse' ? 2048 : 4096;
+  const MAP = settings.shadows === 'least' ? 1024 : settings.shadows === 'coarse' ? 2048 : 4096;
   sun.shadow.mapSize.set(MAP, MAP);
   const reach = SHADOW_REACH, cam = sun.shadow.camera;
   cam.left = -reach; cam.right = reach; cam.top = reach; cam.bottom = -reach; /* (the sun stands 350 m off: only what is within 110 m of the walker along its line can shadow what they see, and a shorter box halves what is drawn into the shadow map) */ cam.near = 240; cam.far = 460;

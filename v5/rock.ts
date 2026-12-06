@@ -7,7 +7,7 @@
 // Crag can now stand rock from a mask (standMask) and draw many copies (standMany). The walls' places are still
 // worked out here from the map's cliff lines, and the copies drawn by levels.ts, as in the first island: the mask
 // stands a kit along a contour and this island's cliffs are a drawn line with a strength, not a contour.
-import { params } from './settings';
+import { params, settings } from './settings';
 import * as THREE from 'three/webgpu';
 import { dress, kitOf, normalise, type Recipe, type Rock } from '@crag/core';
 import { FIELDS } from './fields';
@@ -26,7 +26,7 @@ const recipeOf = (id: string, surface: object = {}, form: object = {}, more: Lay
 // The rock's baked maps are 1,024 pixels a side. At 2,048 the island's rock was about 9 GB of pictures on the graphics
 // card and 985 MB cooked, too much for the site on GitHub Pages and for most visitors' machines (5 December). A
 // quarter of that now. ?rockmap=2048 has the finer rock (its cooked files, if kept, are in cooked-v5/rock-2048/).
-const MAP = Math.min(4096, Math.max(256, Number(params.get('rockmap')) || 1024));
+const MAP = Math.min(4096, Math.max(256, Number(params.get('rockmap')) || (settings.rock === 'small' ? 256 : 1024)));
 const STORE = 'island-crag', VERSION = MAP === 2048 ? 'v5-1' : `v5-1:m${MAP}`;
 const store = () => new Promise<IDBDatabase | null>((resolve) => { try { const open = indexedDB.open(STORE, 1); open.onupgradeneeded = () => open.result.createObjectStore('rocks'); open.onsuccess = () => resolve(open.result); open.onerror = () => resolve(null); } catch { resolve(null); } });
 const kept = async (key: string) => { const db = await store(); if (!db) return null; return new Promise<Rock | null>((resolve) => { const get = db.transaction('rocks').objectStore('rocks').get(key); get.onsuccess = () => resolve((get.result as Rock) ?? null); get.onerror = () => resolve(null); }); };

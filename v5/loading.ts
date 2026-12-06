@@ -38,10 +38,18 @@ const items = STAGES.map(([, name]) => { const li = document.createElement('li')
 // gone out of that total, and the time left is the rest of it. On a first load there is nothing to go by: the bar
 // shows the callers' shares and only the time so far is given.
 let KEY = `island-load:${location.search}`, began = performance.now();
-const last = (): { total: number; marks: [number, number][] } | null => { try { const b = JSON.parse(localStorage.getItem(KEY) ?? 'null'); return b && b.total > 0 && Array.isArray(b.marks) && b.marks.length > 1 ? b : null; } catch { return null; } };
+const last = (): { total: number; marks: [number, number][]; assets?: number } | null => { try { const b = JSON.parse(localStorage.getItem(KEY) ?? 'null'); return b && b.total > 0 && Array.isArray(b.marks) && b.marks.length > 1 ? b : null; } catch { return null; } };
 let before = last();
 /** The load begins now (after the start screen), and is remembered apart for each quality. */
-export const begin = (kind: string) => { KEY = `island-load:${kind}:${location.search}`; began = performance.now(); before = last(); };
+export const begin = (kind: string) => { KEY = `island-load:${kind}:${location.search}`; began = performance.now(); before = last(); of = before?.assets ?? ASSETS[kind] ?? 0; };
+// How many things have been made, out of how many. A thing is whatever the load names as it makes it (a kind of
+// plant grown, planted or thinned, a pack of bark, a kind of rock stood), so the count is of the names the callers of
+// `step` have given, and the rocks by their own number. How many there will be is not known until they are made: it
+// is what the last load on this browser counted, or failing that the figure counted here for each quality on
+// 6 December (a load that makes more than that raises it).
+const ASSETS: Record<string, number> = { phone: 221, low: 221, medium: 244, high: 244 };
+const named = new Set<string>(); let rocks = 0, of = 0;
+const made = () => named.size + rocks;
 const marks: [number, number][] = [[0, 0]];
 let unseen = document.hidden, bar = 0, over = false;
 /** When the last load first reached this share, in milliseconds, and when it first went beyond it. */
@@ -71,7 +79,7 @@ const show = () => {
   bar = shown >= 1 ? 1 : Math.max(bar, part);
   // (the light's solid part reaches this share of the bar; its 40px soft edge runs on ahead and off the end)
   fill.style.transform = `translateX(calc(${(bar - 1) * 100}% + ${(80 - bar * 40).toFixed(1)}px))`;
-  count.textContent = `${Math.round(bar * 100)}%`;
+  { const n = made(); if (n > of && of) of = n; count.textContent = `${Math.round(bar * 100)}%${n ? ` · ${(shown >= 1 ? Math.max(n, of) : n).toLocaleString('en')}${of ? ` of ${of.toLocaleString('en')}` : ''} assets` : ''}`; }
   if (clock) clock.textContent = shown >= 1 ? `${time(gone)}` : before ? `${time(gone)} so far · ${left}` : `${time(gone)} so far · first load here, so no estimate yet`;
   let doing = 0;
   for (let i = 0; i < STAGES.length; i++) if (shown >= STAGES[i][0]) doing = i;
@@ -87,6 +95,7 @@ export async function step(share: number, what: string) {
   if (to > shown) marks.push([to, performance.now() - began]);
   shown = to;
   unseen ||= document.hidden;
+  { const rock = /^Building the rock \((\d+)/.exec(what); if (rock) rocks = Math.max(rocks, Number(rock[1])); else if (!/^(Saving the rock|Ready)/.test(what)) named.add(what); }
   label.textContent = what;
   show();
   // (no more than a pause every twentieth of a second: the pauses are not to be what the load waits on)
@@ -100,7 +109,8 @@ export async function loaded() {
   over = true;
   clearInterval(ticking);
   // (a load that ran while the page was not shown is slowed by the browser and is not one to estimate from)
-  if (!unseen) try { localStorage.setItem(KEY, JSON.stringify({ total: Math.round(performance.now() - began), marks: marks.map(([s, t]) => [s, Math.round(t)]) })); } catch { /* (no storage: no estimate next time) */ }
+  if (!unseen) try { localStorage.setItem(KEY, JSON.stringify({ total: Math.round(performance.now() - began), assets: made(), marks: marks.map(([s, t]) => [s, Math.round(t)]) })); } catch { /* (no storage: no estimate next time) */ }
+  (window as unknown as { loadAssets: number }).loadAssets = made();
   root.classList.add('full');
   await new Promise((r) => setTimeout(r, document.hidden ? 0 : 550));
   root.classList.add('done');

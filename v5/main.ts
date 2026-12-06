@@ -11,7 +11,7 @@ import { createGround } from './ground';
 import { Player } from './player';
 import { createClouds, createLook } from './look';
 import { goTo } from './spots';
-import { params, settings, set, onSettings, settingsPanel } from './settings';
+import { params, settings, set, onSettings, settingsPanel, quality, TOUCH } from './settings';
 
 const stage = document.getElementById('stage')!, hud = document.getElementById('hud')!, zoneLabel = document.getElementById('zone')!;
 // (the link's own options, and what the player has set: settings.ts)
@@ -37,7 +37,7 @@ let ratio = mostRatio;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.15, 6000);
 let look: ReturnType<typeof createLook>;
-const resize = () => { if (!params.has('ratio')) ratio = Math.min(ratio, fits()); renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); look?.resize(ratio); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+const resize = () => { if (!params.has('ratio')) ratio = Math.min(ratio, fits()); renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); look?.resize(ratio); camera.aspect = innerWidth / innerHeight; /* (a tall window, a phone held upright, is given a taller angle of view, so that it sees as far to each side as a square one) */ camera.fov = camera.aspect < 1 ? Math.min(92, (2 * Math.atan(Math.tan((62 * Math.PI) / 360) / camera.aspect) * 180) / Math.PI) : 62; camera.updateProjectionMatrix(); };
 /** Parts of the island that could not be made on this run (each is tried on its own, so one fault does not stop the rest). */
 const missing: string[] = [];
 const attempt = async <T>(what: string, make: () => T | Promise<T>): Promise<T | null> => { try { return await make(); } catch (err) { missing.push(what); console.warn(`WebGPU island: ${what} not made:`, err); return null; } };
@@ -128,6 +128,8 @@ async function start() {
     // of a first visit stutter (the builders and the page shared the processor) and rock appeared as it was walked past.
     let built = false; void crag.done.then(() => { built = true; });
     for (const began = performance.now(); !built && performance.now() - began < 900000;) { await step(0.97, `Building the rock (${crag.sets.length} kinds so far)`); await new Promise((r) => setTimeout(r, 400)); }
+    // (said once more with all of it, so that the load's count of what it made is the same however fast the rock came)
+    await step(0.97, `Building the rock (${crag.sets.length} kinds so far)`);
   }
 
   // (?cook: every rock this visit used is saved to files for browsers that have none kept: rock.ts, cook.md)
@@ -148,7 +150,9 @@ async function start() {
   // (?trace=0 leaves it out altogether, for timing; ?trace=march follows the ray in the shader on every frame, as the
   // no-assets island does, for comparison; the T key switches it while walking)
   await step(0.98, 'Tracing the sun\'s shadow');
-  const trace = await attempt('the traced sun shadow', async () => {
+  // (on the phone preset neither this nor the mirror is made unless it is set on: each is pictures a phone has no room for)
+  const spare = quality() === 'phone';
+  const trace = spare && !settings.sunShadow && !settings.mirror ? null : await attempt('the traced sun shadow', async () => {
     const { createTrace } = await import('./trace'), { SHADOW_REACH } = await import('./ground');
     const t = createTrace(ground.uniforms.uHeight.value.image.data as unknown as Float32Array, ground.uniforms.uGrid.value, EXTENT, light.toSun, (game as unknown as { stands?: never[] }).stands ?? [], SHADOW_REACH, SEA, light.sun.shadow.intensity, params.get('trace') === 'march', crag && params.get('rockshade') !== '0' ? crag.topAt : undefined);
     if (params.get('trace') !== '0') t.join(scene);
@@ -158,7 +162,7 @@ async function start() {
   if (tracing) Object.assign(game, { trace });
   // The land mirrored in the sea and the wet sand (mirror.ts), over the same picture of the island's height.
   // (?mirror=0 leaves it out altogether; the M key switches it while walking)
-  const mirror = trace && params.get('mirror') !== '0' ? await attempt('the land in the water', async () => (await import('./mirror')).createMirror(scene, terrain, ground as never, trace, light, EXTENT, SEA)) : null;
+  const mirror = trace && params.get('mirror') !== '0' && (settings.mirror || !spare) ? await attempt('the land in the water', async () => (await import('./mirror')).createMirror(scene, terrain, ground as never, trace, light, EXTENT, SEA)) : null;
   if (mirror) Object.assign(game, { mirror });
   addEventListener('keydown', (e) => {
     if (e.repeat) return;
@@ -191,7 +195,7 @@ async function start() {
       // view, and none on a second visit. So here every mesh on the island is in view at once, for each way the
       // picture can be drawn, behind the loading screen.
       const first = look.name;
-      for (const name of first === 'bounced' ? [first] : (['plain', 'shaded'] as const).filter((n) => n !== first).concat(first as never)) {
+      for (const name of first === 'bounced' || spare ? [first] : (['plain', 'shaded'] as const).filter((n) => n !== first).concat(first as never)) {
         look.set(name as never); camera.updateMatrixWorld(); look.render(0);
         await new Promise((r) => requestAnimationFrame(r));
       }
@@ -309,7 +313,7 @@ async function start() {
   // here: without this the first second of every walk ran at one or two frames a second.
   // (with coarse near shadows set, only the land, the rock and the trees cast them: the plants on the ground and on
   // the cliff tops, the animals and the birds were 85 of the shadow map's 212 draws a frame, for shadows a hand wide)
-  if (settings.shadows === 'coarse') for (const c of scene.children) if (/^(crown-|ring-|animals|birds)/.test(c.name)) c.traverse((o) => { o.castShadow = false; });
+  if (settings.shadows !== 'fine') for (const c of scene.children) if (/^(crown-|ring-|animals|birds)/.test(c.name)) c.traverse((o) => { o.castShadow = false; });
   // What the player has set, and changes on the island (settings.ts): each of these acts at once.
   const airy = [blown?.mesh, falling?.mesh, adrift?.mesh, motes?.points].filter(Boolean) as THREE.Object3D[];
   onSettings((s) => {
@@ -324,6 +328,8 @@ async function start() {
     air = s.air;
   });
   settingsPanel(() => game.stats.fps);
+  // (a device worked by touch has a stick and buttons on the screen: touch.ts)
+  if (TOUCH || params.has('touch')) void import('./touch').then(({ touchControls }) => touchControls(player));
   await step(0.995, 'Looking round');
   { const yaw0 = player.yaw; for (let k = 0; k < 12; k++) { player.yaw = yaw0 + (k * Math.PI) / 4; draw(0.016); await new Promise((r) => requestAnimationFrame(r)); } player.yaw = yaw0; last = performance.now(); }
   if (params.has('spot')) goTo(game as never, params.get('spot')!);
