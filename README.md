@@ -16,9 +16,9 @@ npm run build
 then commit and push (`docs/` is rebuilt whole each time). GitHub cannot build it itself: the island reads the tools
 from their own folders on this machine, and the build bundles what it uses of them into `docs/`.
 
-Not in the demo: the cooked rock (`public/cooked-v5/`, about 1 GB; a Pages site may hold 1 GB in all, so it is not
-in the repository either). A visitor's browser builds the rock on the first visit, which takes a few minutes on
-the loading screen's "Rock" stage, and keeps it for later visits.
+The demo carries the rock already built (`docs/cooked-v5/`, about 460 MB, copied from `public/cooked-v5/rock/` by the
+build), so a visitor's browser downloads it and builds none. To cook it again after a change to the rock, see
+[v5/cook.md](v5/cook.md).
 
 A small walkable island in three.js, built from the hand-drawn map and reference photos, using four sibling tools
 read straight from their own folders (none of them is edited):

@@ -79,8 +79,8 @@ const toolAssets = (mounts: Record<string, string>): Plugin => ({
 // it stands: GitHub cannot build it, since the tools are other folders on the owner's machine. Addresses in the
 // built pages are relative, so the site works under any repository name. The tools' pictures the island reads
 // (ground packs, bark and leaf packs), which the dev server hands out from the tools' own folders, are copied in.
-// The cooked rock (public/cooked-v5, about 1 GB) is left out: a site on Pages may hold 1 GB in all. A visitor's
-// browser builds the rock on a first visit and keeps it.
+// The cooked rock (public/cooked-v5/rock, at 1,024-pixel maps) is copied in too, so a visitor's browser builds none.
+// (At 2,048 it was about 1 GB, which a site on Pages may hold in all; it was left out and a first visit took five minutes.)
 const site = (): Plugin => ({
   name: 'site-assets', apply: 'build',
   closeBundle() {
@@ -89,9 +89,12 @@ const site = (): Plugin => ({
     for (const kind of ['bark', 'leaf']) cpSync(resolve(NEW.foliage, 'assets', kind), resolve(out, 'foliage3-assets', kind), { recursive: true });
     // (no Jekyll: the files are served as they are)
     writeFileSync(resolve(out, '.nojekyll'), '');
-    // (an empty list of cooked rock, so the page's question gets an answer and not a 404 in the console)
+    // (the cooked rock, so a visitor's browser reads it and builds none; with none cooked, an empty list, so the
+    // page's question gets an answer and not a 404 in the console)
+    const rock = resolve(__dirname, 'public', 'cooked-v5', 'rock');
     mkdirSync(resolve(out, 'cooked-v5', 'rock'), { recursive: true });
-    writeFileSync(resolve(out, 'cooked-v5', 'rock', 'index.json'), '[]');
+    if (existsSync(resolve(rock, 'index.json'))) cpSync(rock, resolve(out, 'cooked-v5', 'rock'), { recursive: true, filter: (f) => !f.endsWith('.part') });
+    else writeFileSync(resolve(out, 'cooked-v5', 'rock', 'index.json'), '[]');
   },
 });
 

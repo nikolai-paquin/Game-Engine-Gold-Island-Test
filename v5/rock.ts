@@ -22,7 +22,11 @@ const recipeOf = (id: string, surface: object = {}, form: object = {}, more: Lay
 
 // A built rock is kept in the browser's own store, so that only the first visit waits for Crag to build it (a full
 // build takes tens of seconds; Crag keeps none itself).
-const STORE = 'island-crag', VERSION = 'v5-1';
+// The rock's baked maps are 1,024 pixels a side. At 2,048 the island's rock was about 9 GB of pictures on the graphics
+// card and 985 MB cooked, too much for the site on GitHub Pages and for most visitors' machines (5 December). A
+// quarter of that now. ?rockmap=2048 has the finer rock (its cooked files, if kept, are in cooked-v5/rock-2048/).
+const MAP = Math.min(4096, Math.max(256, Number(new URLSearchParams(location.search).get('rockmap')) || 1024));
+const STORE = 'island-crag', VERSION = MAP === 2048 ? 'v5-1' : `v5-1:m${MAP}`;
 const store = () => new Promise<IDBDatabase | null>((resolve) => { try { const open = indexedDB.open(STORE, 1); open.onupgradeneeded = () => open.result.createObjectStore('rocks'); open.onsuccess = () => resolve(open.result); open.onerror = () => resolve(null); } catch { resolve(null); } });
 const kept = async (key: string) => { const db = await store(); if (!db) return null; return new Promise<Rock | null>((resolve) => { const get = db.transaction('rocks').objectStore('rocks').get(key); get.onsuccess = () => resolve((get.result as Rock) ?? null); get.onerror = () => resolve(null); }); };
 const keep = async (key: string, rock: Rock) => { const db = await store(); if (!db) return; try { db.transaction('rocks', 'readwrite').objectStore('rocks').put(rock, key); } catch { /* (a full store only means the next visit builds again) */ } };
@@ -37,7 +41,7 @@ const turn = () => new Promise<void>((go) => { if (busy < MOST) { busy++; go(); 
 // version, its whole recipe, its piece and its detail), so a rock whose recipe has changed finds no file and is
 // built as before. To cook: `python3 v5/cook-receiver.py`, then open the island with `?cook` (cook.md).
 // (?rockfiles=0 does not read the files; ?rockstore=0 does not read or write the browser's store, for testing them)
-const COOKED = `${import.meta.env.BASE_URL}cooked-v5/rock/`, query = new URLSearchParams(location.search);
+const COOKED = `${import.meta.env.BASE_URL}cooked-v5/rock${MAP === 1024 ? '' : `-${MAP}`}/`, query = new URLSearchParams(location.search);
 const useStore = query.get('rockstore') !== '0', useFiles = query.get('rockfiles') !== '0';
 const nameOf = async (key: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)))].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
 let listed: Promise<Set<string>> | null = null;
@@ -104,7 +108,7 @@ const buildRock = async (recipe: Recipe, piece?: string, detail?: number) => {
     const worker = new Worker(new URL('./crag-worker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = (e: MessageEvent<{ rock?: Rock; error?: string }>) => { worker.terminate(); if (e.data.rock) resolve(e.data.rock); else reject(new Error(e.data.error)); };
     worker.onerror = (e) => reject(new Error(e.message));
-    worker.postMessage({ recipe, piece, detail });
+    worker.postMessage({ recipe, piece, detail, map: MAP });
   }).finally(() => { const next = queue.shift(); if (next) next(); else busy--; });
   if (useStore) void keep(key, rock);
   return rock;
