@@ -185,7 +185,11 @@ async function start() {
   // (a phone's pictures are made small before any more of them are sent to its graphics card: lean.ts)
   if (spare) await attempt('the pictures made small', async () => { const { shrinkPictures } = await import('./lean'); const out = shrinkPictures(scene, (name) => (/^crag/.test(name) ? 128 : 512)); Object.assign(game, { shrunk: out }); return out; });
   await step(0.99, 'Preparing the materials');
-  await attempt('the materials made ready', async () => {
+  // (not on a phone. Drawing every mesh on the island at once sends every model and picture to the graphics card and
+  // makes every pipeline in one frame: on an iPhone 11 Pro the card gave out there, and the next thing asked of it
+  // failed ("Unable to make command encoder"). A phone makes each thing ready as it first comes into view, and
+  // takes the hitch.)
+  if (!spare) await attempt('the materials made ready', async () => {
     const was: [THREE.Object3D, boolean, number | undefined, boolean][] = [];
     scene.traverse((o) => { const m = o as THREE.InstancedMesh; was.push([o, o.visible, m.isInstancedMesh ? m.count : undefined, o.frustumCulled]); o.visible = true; o.frustumCulled = false; if (m.isInstancedMesh && m.count === 0) m.count = 1; });
     try {
@@ -338,4 +342,6 @@ async function start() {
   void loaded();
   requestAnimationFrame(frame);
 }
-start().catch((err) => { failed(String(err?.message ?? err)); console.error(err); });
+// (a graphics card that has given out says so in its own words, which mean nothing to a visitor)
+const plainly = (why: string) => (/command encoder|device (is|was) lost|out of memory/i.test(why) ? 'this device\'s graphics memory ran out. Close other tabs and apps and reload, or choose a lower quality.' : why);
+start().catch((err) => { failed(plainly(String(err?.message ?? err))); console.error(err); });

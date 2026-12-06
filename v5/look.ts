@@ -4,7 +4,9 @@
 //
 // WebGPU: three's node pipeline. The scene is drawn once into a wide-range picture (four samples a pixel), and the
 // glow, the tone curve and the grade are nodes over it. None of the tools has any of this (see MISSING.md).
-import { params } from './settings';
+import { quality, params } from './settings';
+// (a phone draws two samples a pixel, not four: half the memory of the picture it draws into)
+const AA = quality() === 'phone' ? 2 : 4;
 import * as THREE from 'three/webgpu';
 import { rtt, perspectiveDepthToViewZ, reference, screenSize, cameraPosition, clamp, diffuseColor, dot, float, materialReference, max, min, mix, mrt, normalView, normalize, output, packNormalToRGB, pass, positionWorld, pow, renderOutput, sample, screenUV, smoothstep, texture, uniform, unpackRGBToNormal, vec2, vec3, vec4, velocity } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
@@ -74,7 +76,7 @@ export function createLook(renderer: THREE.WebGPURenderer, scene: THREE.Scene, c
     // Plain: four samples a pixel, as the WebGL island has. For a while island 3 smoothed its edges afterwards instead
     // (FXAA, ?aa=0), which is cheaper on the graphics card, but far trees and thin grass broke up into pixels: only
     // real samples hold a leaf smaller than a pixel. (?aa=0 smooths afterwards, ?aa=2 draws two samples)
-    plain: () => { const samples = Number(params.get('aa') ?? 4), scenePass = pass(scene, camera, { samples }) as V; return finish(scenePass.getTextureNode('output') as V, !samples, scenePass.getTextureNode('depth') as V); },
+    plain: () => { const samples = Number(params.get('aa') ?? AA), scenePass = pass(scene, camera, { samples }) as V; return finish(scenePass.getTextureNode('output') as V, !samples, scenePass.getTextureNode('depth') as V); },
     // Shaded: the plain way, with contact shade laid over it: the dark where a rock meets the sand, a trunk the
     // ground, a stone its neighbour, which neither the shadow map nor the sky's light gives. The scene is drawn as
     // before (the same samples a pixel) with its normals alongside; three's GTAO works the shade out from the
@@ -85,7 +87,7 @@ export function createLook(renderer: THREE.WebGPURenderer, scene: THREE.Scene, c
       // place of the normals carrying each material's `aoMapIntensity`, which grass.ts sets to 0. It was not needed once
       // the shade came from the depth's own shape, so by default there is no extra picture and the field is shaded
       // like everything else.)
-      const samples = Number(params.get('aa') ?? 4), masked = params.get('shade') === 'mask', scenePass = pass(scene, camera, { samples }) as V;
+      const samples = Number(params.get('aa') ?? AA), masked = params.get('shade') === 'mask', scenePass = pass(scene, camera, { samples }) as V;
       if (masked) scenePass.setMRT(mrt({ output, normal: vec4(packNormalToRGB(normalView), materialReference('aoMapIntensity', 'float')) }));
       const colour = scenePass.getTextureNode('output') as V, depth = scenePass.getTextureNode('depth') as V;
       // (the shade is worked out from the shape the depth itself has, not from the normals the materials paint: the
