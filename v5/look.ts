@@ -4,6 +4,7 @@
 //
 // WebGPU: three's node pipeline. The scene is drawn once into a wide-range picture (four samples a pixel), and the
 // glow, the tone curve and the grade are nodes over it. None of the tools has any of this (see MISSING.md).
+import { params } from './settings';
 import * as THREE from 'three/webgpu';
 import { rtt, perspectiveDepthToViewZ, reference, screenSize, cameraPosition, clamp, diffuseColor, dot, float, materialReference, max, min, mix, mrt, normalView, normalize, output, packNormalToRGB, pass, positionWorld, pow, renderOutput, sample, screenUV, smoothstep, texture, uniform, unpackRGBToNormal, vec2, vec3, vec4, velocity } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
@@ -19,7 +20,6 @@ type V = any;
 export type LookName = 'plain' | 'shaded' | 'bounced';
 
 export function createLook(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera) {
-  const params = new URLSearchParams(location.search);
   const pipeline = new THREE.RenderPipeline(renderer);
   pipeline.outputColorTransform = false;
   // The far blur: what is far off is a little soft, as it is to the eye (and to any lens) looking at something

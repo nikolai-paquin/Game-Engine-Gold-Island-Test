@@ -8,6 +8,7 @@
 //  - a dark wet band at the sea's line;
 //  - dry grass and moss on what faces up, well above the sea (the ledges and tops of stacks and cliffs).
 // The ground's colour at each rock's foot is Crag's own foot blend now (rock.ts). See MISSING-V3.md.
+import { params } from './settings';
 import * as THREE from 'three/webgpu';
 import { abs, cameraPosition, cameraViewMatrix, clamp, distance, float, max, materialNormal, mix, normalWorldGeometry, normalize, positionWorld, pow, smoothstep, texture, vec3, vec4 } from 'three/tsl';
 import { lay } from '@crag/three';
@@ -82,7 +83,7 @@ export function createRockLook(sea: number, turf = false): RockLook {
   return {
     dress(material) {
       // (?rocklook=0 leaves the island's layers off, to see the tool's rock as it comes)
-      if (new URLSearchParams(location.search).get('rocklook') === '0') return;
+      if (params.get('rocklook') === '0') return;
       const fresh = lay(material, turf ? 'island-look-turf' : 'island-look', {
         colour: (rgb: V) => {
           let c: V = rgb.mul(mix(1, tone.add(0.5).mul(float(1).sub(pits.mul(0.45))), near.mul(0.6).add(0.3)));

@@ -58,7 +58,7 @@ const card = (c: Control) => `<div class="ctl"><div class="ctl-art"><div class="
   addEventListener('keydown', (ev) => {
     if (ev.repeat || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     if (ev.code === 'KeyH') set(!panel.classList.contains('open'));
-    else if (ev.code === 'Escape') set(false);
+    else if (ev.code === 'Escape' || ev.code === 'KeyO') set(false);
   });
 }
 

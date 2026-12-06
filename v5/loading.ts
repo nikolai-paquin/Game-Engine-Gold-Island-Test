@@ -37,8 +37,11 @@ const items = STAGES.map(([, name]) => { const li = document.createElement('li')
 // remembered: when each share was reached, and how long the whole took. The bar and the percentage then show time
 // gone out of that total, and the time left is the rest of it. On a first load there is nothing to go by: the bar
 // shows the callers' shares and only the time so far is given.
-const KEY = `island-load:${location.search}`, began = performance.now();
-const before: { total: number; marks: [number, number][] } | null = (() => { try { const b = JSON.parse(localStorage.getItem(KEY) ?? 'null'); return b && b.total > 0 && Array.isArray(b.marks) && b.marks.length > 1 ? b : null; } catch { return null; } })();
+let KEY = `island-load:${location.search}`, began = performance.now();
+const last = (): { total: number; marks: [number, number][] } | null => { try { const b = JSON.parse(localStorage.getItem(KEY) ?? 'null'); return b && b.total > 0 && Array.isArray(b.marks) && b.marks.length > 1 ? b : null; } catch { return null; } };
+let before = last();
+/** The load begins now (after the start screen), and is remembered apart for each quality. */
+export const begin = (kind: string) => { KEY = `island-load:${kind}:${location.search}`; began = performance.now(); before = last(); };
 const marks: [number, number][] = [[0, 0]];
 let unseen = document.hidden, bar = 0, over = false;
 /** When the last load first reached this share, in milliseconds, and when it first went beyond it. */

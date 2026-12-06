@@ -7,6 +7,7 @@
 // Crag can now stand rock from a mask (standMask) and draw many copies (standMany). The walls' places are still
 // worked out here from the map's cliff lines, and the copies drawn by levels.ts, as in the first island: the mask
 // stands a kit along a contour and this island's cliffs are a drawn line with a strength, not a contour.
+import { params } from './settings';
 import * as THREE from 'three/webgpu';
 import { dress, kitOf, normalise, type Recipe, type Rock } from '@crag/core';
 import { FIELDS } from './fields';
@@ -25,7 +26,7 @@ const recipeOf = (id: string, surface: object = {}, form: object = {}, more: Lay
 // The rock's baked maps are 1,024 pixels a side. At 2,048 the island's rock was about 9 GB of pictures on the graphics
 // card and 985 MB cooked, too much for the site on GitHub Pages and for most visitors' machines (5 December). A
 // quarter of that now. ?rockmap=2048 has the finer rock (its cooked files, if kept, are in cooked-v5/rock-2048/).
-const MAP = Math.min(4096, Math.max(256, Number(new URLSearchParams(location.search).get('rockmap')) || 1024));
+const MAP = Math.min(4096, Math.max(256, Number(params.get('rockmap')) || 1024));
 const STORE = 'island-crag', VERSION = MAP === 2048 ? 'v5-1' : `v5-1:m${MAP}`;
 const store = () => new Promise<IDBDatabase | null>((resolve) => { try { const open = indexedDB.open(STORE, 1); open.onupgradeneeded = () => open.result.createObjectStore('rocks'); open.onsuccess = () => resolve(open.result); open.onerror = () => resolve(null); } catch { resolve(null); } });
 const kept = async (key: string) => { const db = await store(); if (!db) return null; return new Promise<Rock | null>((resolve) => { const get = db.transaction('rocks').objectStore('rocks').get(key); get.onsuccess = () => resolve((get.result as Rock) ?? null); get.onerror = () => resolve(null); }); };
@@ -41,7 +42,7 @@ const turn = () => new Promise<void>((go) => { if (busy < MOST) { busy++; go(); 
 // version, its whole recipe, its piece and its detail), so a rock whose recipe has changed finds no file and is
 // built as before. To cook: `python3 v5/cook-receiver.py`, then open the island with `?cook` (cook.md).
 // (?rockfiles=0 does not read the files; ?rockstore=0 does not read or write the browser's store, for testing them)
-const COOKED = `${import.meta.env.BASE_URL}cooked-v5/rock${MAP === 1024 ? '' : `-${MAP}`}/`, query = new URLSearchParams(location.search);
+const COOKED = `${import.meta.env.BASE_URL}cooked-v5/rock${MAP === 1024 ? '' : `-${MAP}`}/`, query = params;
 const useStore = query.get('rockstore') !== '0', useFiles = query.get('rockfiles') !== '0';
 const nameOf = async (key: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)))].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
 let listed: Promise<Set<string>> | null = null;
@@ -503,7 +504,7 @@ export function standCliffs(scene: THREE.Scene, map: IslandMap, groundAt: (x: nu
   // (one draw call a size, a cap on their number), only where the stone fields lie on the beaches and on the reef.
   let shingle: Scatter | null = null;
   // (?scree=0 leaves the broken stone at the rocks' feet out)
-  const scree = new URLSearchParams(location.search).get('scree') !== '0';
+  const scree = params.get('scree') !== '0';
   const band = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   try {
     // (its cobbles in the island's own dark stone: dressed in diabase their surface would not close)

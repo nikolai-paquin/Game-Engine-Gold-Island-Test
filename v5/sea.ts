@@ -11,6 +11,7 @@
 // for island 2's, and the foam put back with holes. Two things are not the tool's own and so not island 2's exactly:
 // the foam's lace is the island's noise picture, not the tool's noise (the tool does not hand its lace out), and the
 // depth has no swell in it. See MISSING-V5.md.
+import { params } from './settings';
 import * as THREE from 'three/webgpu';
 import { cameraPosition, clamp, dot, float, floor, ivec2, length, max, mix, positionWorld, smoothstep, sqrt, texture, textureLoad, time, vec2, vec3 } from 'three/tsl';
 import type { Ground } from './ground';
@@ -27,7 +28,7 @@ export function clearShallows(terrain: THREE.Object3D, sea: number, ground: Grou
   const away = length(vec3(P.x.sub(eye.x), eye.y.sub(sea).mul(2), P.z.sub(eye.z)));
   const closed = smoothstep(14, 46, away).mul(smoothstep(0.4, 2.2, deep)).mul(0.985).mul(smoothstep(sea, sea + 0.3, eye.y));
   // (?sea=tool leaves the shallows and the foam the tool's own, as island 3 has them)
-  const own = new URLSearchParams(location.search).get('sea') !== 'tool';
+  const own = params.get('sea') !== 'tool';
   // The foam's lace: holes and strings at four sizes, drifting (the tool's own recipe, on the island's noise picture).
   const noise = (at: V, ch: 'r' | 'g' | 'b' | 'a'): V => (texture(ground.uniforms.uNoise.value, at.div(8)) as V)[ch].sub(0.5).mul(2.4);
   const at = P.xz as V, t = time as V;

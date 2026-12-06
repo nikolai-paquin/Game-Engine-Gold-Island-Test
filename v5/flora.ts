@@ -7,6 +7,7 @@
 //  - the grove: trees, big stones and logs, placed once over the whole island. Far trees are the tool's impostors.
 //  - the ring: ferns, fallen leaves and small shrubs, laid cell by cell round the walker as they walk.
 // (The grass itself is the field in grass.ts.)
+import { params, settings } from './settings';
 import { step, words } from './loading';
 import { wind } from './wind';
 import * as THREE from 'three/webgpu';
@@ -134,8 +135,12 @@ const SOLIDS: Spec[] = [
 // (the sea's plants stand wholly under water: each kind only where the water is deeper than it is tall, and none in
 // the surf's reach, where waves would tear it out)
 const sunk = (p: Place, top: number, bottom: number) => (p.above < top && p.above > bottom ? 1 : 0);
-const SEA_REACH = 52;
-const RING: Spec[] = [
+// (with fewer ground plants set (settings.ts) the flowers, fungi and the small things of the sea bed are left out, and
+// what is left is drawn seven tenths as far: fewer kinds to grow at the load and fewer draws a frame)
+const FEWER = settings.plants === 'fewer', NEARER = FEWER ? 0.7 : 1;
+const LEFT_OUT = new Set(['bluebell', 'wood-anemone', 'gentian', 'delphinium', 'grape-hyacinth', 'chrysanthemum', 'marsh-marigold', 'chanterelle', 'twig-scatter', 'yellow-flag', 'pondweed', 'hornwort', 'water-milfoil', 'sargassum', 'oarweed', 'bull-kelp', 'coralline-crust', 'sea-urchin', 'starfish', 'sea-anemone', 'tree-coral', 'sea-fan', 'dulse']);
+const SEA_REACH = 52 * NEARER;
+const RING_ALL: Spec[] = [
   // the forest floor: a carpet of the ginkgo's leaves, ferns turned bronze in drifts, twigs and gold mushrooms
   { id: 'ginkgo-litter', detail: 0.12, close: { detail: 0.35, until: 14 }, variants: 2, scale: [1.1, 1.9], flat: true, reach: 66, at: (p) => p.dry * (0.2 * p.forest + 0.06 * p.isle) },
   { id: 'leaf-scatter', changes: { surface: { leaf: '#c99420', autumn: '#dba41c' } }, detail: 0.12, close: { detail: 0.35, until: 14 }, scale: [1, 1.7], flat: true, reach: 66, at: (p) => p.dry * (0.1 * p.forest + 0.03 * p.isle + 0.02 * p.orchard) },
@@ -199,6 +204,7 @@ const RING: Spec[] = [
   { id: 'brain-coral', detail: 0.4, scale: [0.8, 1.6], reach: 40, at: (p) => sunk(p, -4, -30) * 0.05 * p.reefy },
   { id: 'dulse', detail: 0.4, scale: [1, 1.8], reach: 35, at: (p) => sunk(p, -2.8, -20) * 0.2 * p.reefy },
 ];
+const RING: Spec[] = FEWER ? RING_ALL.filter((r) => !LEFT_OUT.has(r.id)).map((r) => (r.reach && r.reach !== SEA_REACH ? { ...r, reach: r.reach * NEARER } : r)) : RING_ALL;
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
@@ -421,7 +427,10 @@ export async function plantIsland(game: Game) {
   // or sent on a frame. The batch wears the tool's own impostor material, copied field for field (three's own
   // clone of a node material drops what the tool sets on it), with only its place wrapped. (?fartrees=0: the
   // tool's forest draws every tree at every distance, as before.)
-  const FAR_FROM = 190, bakeFar = new URLSearchParams(location.search).get('fartrees') !== '0';
+  // (with lighter trees set, each tree is handed to its lighter forms at two thirds of the distance)
+  const LIGHTER = settings.trees === 'lighter';
+  if (LIGHTER) for (const w of woods) for (const l of w.levels as { until?: number }[]) if (l.until) l.until *= 0.66;
+  const FAR_FROM = LIGHTER ? 130 : 190, bakeFar = params.get('fartrees') !== '0';
   if (bakeFar) for (const w of woods) { const last = w.levels[w.levels.length - 1] as { until?: number }; last.until = FAR_FROM; }
   const forest = createForest(scene, renderer as never, woods, stood, { sun: game.light.sun, band: 0.18 });
   const farTrees = new THREE.Group(); farTrees.name = 'far-trees';
@@ -479,7 +488,7 @@ export async function plantIsland(game: Game) {
   // ring kind drawn whole to its full reach made the summit's clearing 11.8 million triangles and 100 ms a frame. So
   // the heavy kinds have two forms, as the pampas had: the full one within a few strides of the eye, and a lighter
   // one, grown at a third of the detail, from there out, each handing over to the other by dither.)
-  const CELL = 8, REACH = 85, FURTHEST = Math.max(REACH, ...RING.map((r) => r.reach ?? 0)), /* (WebGPU allows a shader sixteen inputs a vertex. Up to 1,024 copies, Foliage's node materials read each copy's matrix from a buffer; over that they take it as four more inputs, which with a leaf's own puts it over the limit and the mesh is not drawn. No kind of ring plant has stood more than about 800 at once.) */ MOST = 1024, CLOSE = 400;
+  const CELL = 8, REACH = 85 * NEARER, FURTHEST = Math.max(REACH, ...RING.map((r) => r.reach ?? 0)), /* (WebGPU allows a shader sixteen inputs a vertex. Up to 1,024 copies, Foliage's node materials read each copy's matrix from a buffer; over that they take it as four more inputs, which with a leaf's own puts it over the limit and the mesh is not drawn. No kind of ring plant has stood more than about 800 at once.) */ MOST = 1024, CLOSE = 400;
   // A small plant's stem wears Foliage's bark material, which on WebGPU is dear out of all proportion to a stem a few
   // pixels wide: the stems of the summit's flowers alone were 26 ms of a frame (asking it to leave out its relief march
   // made no difference). So in the ring a stem is a plain material in the recipe's own bark colour, in Foliage's own

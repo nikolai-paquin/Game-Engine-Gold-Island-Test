@@ -11,13 +11,13 @@ import { createGround } from './ground';
 import { Player } from './player';
 import { createClouds, createLook } from './look';
 import { goTo } from './spots';
+import { params, settings, set, onSettings, settingsPanel } from './settings';
 
 const stage = document.getElementById('stage')!, hud = document.getElementById('hud')!, zoneLabel = document.getElementById('zone')!;
-const params = new URLSearchParams(location.search);
+// (the link's own options, and what the player has set: settings.ts)
 // (?nodetrace: three's shader errors say where in the code the faulty node was made)
 if (params.has('nodetrace')) (THREE as unknown as { Node: { captureStackTrace: boolean } }).Node.captureStackTrace = true;
-// ?quality=low|medium|high (default high): how much grass, and how fine the picture
-const QUALITY = ({ low: { grass: 0.45, ratio: 0.85 }, medium: { grass: 0.7, ratio: 1 }, high: { grass: 1, ratio: 1.25 } } as Record<string, { grass: number; ratio: number }>)[params.get('quality') ?? 'high'] ?? { grass: 1, ratio: 1.25 };
+// (how much grass and how fine the picture: settings.ts)
 
 // WebGPU only: three's WebGPURenderer, and no fall-back to WebGL (the tools' WebGPU versions have none either).
 // (?timing has the graphics card time each frame's passes, for game.gpu(); it is off otherwise)
@@ -29,8 +29,10 @@ const renderer = new THREE.WebGPURenderer({ antialias: false, powerPreference: '
 // blank frame. At 1.0 the same views took 13 and 15 ms. The picture is held to about two million pixels from the
 // start: 1.25 still in a small window, about 1.0 at full screen. With the soft copy mixed in (look.ts) the
 // difference is hard to see. ?ratio=1.25 for the finer picture whatever the size.)
-const fits = () => Math.max(0.85, Math.sqrt(2.0e6 / Math.max(1, innerWidth * innerHeight)));
-const mostRatio = params.has('ratio') ? Number(params.get('ratio')) : Math.min(QUALITY.ratio, devicePixelRatio, fits());
+// (the player's picture size, settings.ts, is that many million pixels; below the full two the picture may be coarser than 0.85)
+const coarsest = () => (settings.pixels >= 2 ? 0.85 : 0.55);
+const fits = () => Math.max(coarsest(), Math.sqrt((settings.pixels * 1e6) / Math.max(1, innerWidth * innerHeight)));
+const mostRatio = params.has('ratio') ? Number(params.get('ratio')) : Math.min(1.25, devicePixelRatio, fits());
 let ratio = mostRatio;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.15, 6000);
@@ -90,7 +92,7 @@ async function start() {
   // (?only=a,b makes just those parts, and ?without=a,b leaves parts out: for finding a fault or a cost)
   const only = params.get('only')?.split(','), without = params.get('without')?.split(',') ?? [], wanted = (part: string) => (only ? only.includes(part) : !without.includes(part));
   const clouds = wanted('clouds') ? await attempt('the clouds', () => { const c = createClouds(ground.uniforms.uNoise.value, light.toSun, light.cloud.lit, light.cloud.shade); scene.add(c.mesh); return c; }) : null;
-  const grass = wanted('grass') ? await attempt('the grass', async () => { const g = (await import('./grass')).createGrass(ground, light.toSun, light.sun.color, QUALITY.grass, scene); scene.add(g.group); return g; }) : null;
+  const grass = wanted('grass') ? await attempt('the grass', async () => { const g = (await import('./grass')).createGrass(ground, light.toSun, light.sun.color, 1, scene); scene.add(g.group); return g; }) : null;
   const seaParts = terrain.children.filter((c) => /^(sea|surf)/.test(c.name));
   const deep = wanted('underwater') ? await attempt('the view under water', async () => (await import('./underwater')).createUnderwater(scene, camera, SEA, [...(clouds ? [clouds.mesh] : []), ...seaParts], light.sun.intensity * 0.55, waterAt)) : null;
   const blown = wanted('sand') ? await attempt('the blowing sand', async () => { const b = (await import('./sandblow')).createBlowingSand(ground); scene.add(b.mesh); return b; }) : null;
@@ -107,10 +109,10 @@ async function start() {
   if (wanted('plants')) await attempt('the plants', async () => (await import('./flora')).plantIsland(game as never));
   // (the animals are Beastiary's: fish in the lake and the sea, crabs on the wet sand: fauna.ts)
   await step(0.94, 'Stocking the lake and the sea');
-  if (wanted('animals')) await attempt('the animals', async () => { const fauna = await (await import('./fauna')).createFauna(game as never); Object.assign(game, { fauna }); return fauna; });
+  if (wanted('animals') && settings.animals !== 'none') await attempt('the animals', async () => { const fauna = await (await import('./fauna')).createFauna(game as never); Object.assign(game, { fauna }); return fauna; });
   // (and its birds: gulls on the beaches, ravens inland, seabirds over the sea, a colony of penguins: birds.ts)
   await step(0.955, 'Bringing the birds');
-  if (wanted('birds')) await attempt('the birds', async () => { const birds = await (await import('./birds')).createBirds(game as never); Object.assign(game, { birds }); return birds; });
+  if (wanted('birds') && settings.birds) await attempt('the birds', async () => { const birds = await (await import('./birds')).createBirds(game as never); Object.assign(game, { birds }); return birds; });
   await step(0.965, 'Standing the cliffs');
   const crag = wanted('rock') ? await attempt('the rock', async () => {
     const { standCliffs } = await import('./rock'), { createRockLook } = await import('./rocklook');
@@ -160,11 +162,13 @@ async function start() {
   if (mirror) Object.assign(game, { mirror });
   addEventListener('keydown', (e) => {
     if (e.repeat) return;
-    if (e.code === 'KeyT' && tracing) trace!.on.value = trace!.on.value > 0.5 ? 0 : 1;
-    if (e.code === 'KeyM' && mirror) mirror.on.value = mirror.on.value > 0.5 ? 0 : 1;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    // (each is a setting, so the panel shows it and the next visit keeps it: settings.ts)
+    if (e.code === 'KeyT' && tracing) set('sunShadow', !settings.sunShadow);
+    if (e.code === 'KeyM' && mirror) set('mirror', !settings.mirror);
     // (B: contact shade, laid over the plain picture: look.ts)
-    if (e.code === 'KeyB') look.set(look.name === 'plain' ? 'shaded' : 'plain');
-    if (e.code === 'KeyF') look.blur.value = look.blur.value > 0 ? 0 : Number(params.get('dof') ?? 1) || 1;
+    if (e.code === 'KeyB') set('shade', !settings.shade);
+    if (e.code === 'KeyF') set('blur', !settings.blur);
   });
 
   // Every material is made ready before the walk begins. WebGPU builds a material's program the first time it is
@@ -173,7 +177,7 @@ async function start() {
   // and they are put back.
   // (contact shade is on unless ?shade=0; ?shade=mask leaves the grass field out of it; B switches it while walking.
   // ?gi=bounced draws the bounced-light path that failed here, to show why.)
-  { const want = params.get('gi') === 'bounced' ? 'bounced' : params.get('shade') === '0' ? 'plain' : 'shaded'; if (want !== 'plain') await attempt('the contact shade', () => look.set(want)); }
+  { const want = params.get('gi') === 'bounced' ? 'bounced' : settings.shade ? 'shaded' : 'plain'; if (want !== 'plain') await attempt('the contact shade', () => look.set(want)); }
   await step(0.99, 'Preparing the materials');
   await attempt('the materials made ready', async () => {
     const was: [THREE.Object3D, boolean, number | undefined, boolean][] = [];
@@ -196,7 +200,7 @@ async function start() {
   const eye = new THREE.Vector3(), sees = new THREE.Frustum(), toClip = new THREE.Matrix4(), wide = new THREE.PerspectiveCamera();
   let busy = 0, worst = 0, sinceJoin = 0;
   const parts: Record<string, number> = {};
-  let last = performance.now(), time = 0, frames = 0, since = 0, slow = 0, density = 1, best = 0, resized = false;
+  let last = performance.now(), time = 0, frames = 0, since = 0, slow = 0, density = settings.grass, best = 0, resized = false, air = true;
   // One whole frame's work: everything that moves, then the picture.
   const timed = <T,>(what: string, fn: () => T): T => { const t = performance.now(); const out = fn(); parts[what] = (parts[what] ?? 0) + performance.now() - t; return out; };
   const draw = (dt: number) => {
@@ -222,6 +226,7 @@ async function start() {
     adrift?.update(time, camera, wind.strength);
     motes?.update(time, camera, renderer.domElement.height);
     streams?.update(time, camera, renderer.domElement.height);
+    if (!air) for (const o of airy) o.visible = false;
     blown?.update(time, camera);
     { const f = scene.fog as THREE.FogExp2 | null; if (f) { light.haze.color.copy(f.color); light.haze.density = f.density; } }
     screenOutput.value = 0;
@@ -292,7 +297,7 @@ async function start() {
         // picture's fineness at a time is enough there: at that size the graphics card is the limit, and 1.0 holds 60.)
         const smooth = best >= 58;
         slow = fps < (best <= 33 ? 26 : smooth ? 57 : 48) ? slow + since : 0;
-        if (slow > (smooth ? 3 : 4) && ratio > 0.85) { ratio = Math.max(0.85, ratio - (smooth ? 0.125 : 0.2)); slow = 0; resized = true; }
+        if (slow > (smooth ? 3 : 4) && ratio > coarsest()) { ratio = Math.max(coarsest(), ratio - (smooth ? 0.125 : 0.2)); slow = 0; resized = true; }
         else if (slow > 4 && density > 0.35) { density -= 0.2; grass?.setDensity(density); slow = 0; }
       }
       since = 0;
@@ -302,6 +307,23 @@ async function start() {
   // The first frames are drawn behind the loading screen, looking all the way round. Whatever the renderer still has
   // to make ready the first time a thing is drawn (shadow passes, the picture's finish, each plant's levels) it makes
   // here: without this the first second of every walk ran at one or two frames a second.
+  // (with coarse near shadows set, only the land, the rock and the trees cast them: the plants on the ground and on
+  // the cliff tops, the animals and the birds were 85 of the shadow map's 212 draws a frame, for shadows a hand wide)
+  if (settings.shadows === 'coarse') for (const c of scene.children) if (/^(crown-|ring-|animals|birds)/.test(c.name)) c.traverse((o) => { o.castShadow = false; });
+  // What the player has set, and changes on the island (settings.ts): each of these acts at once.
+  const airy = [blown?.mesh, falling?.mesh, adrift?.mesh, motes?.points].filter(Boolean) as THREE.Object3D[];
+  onSettings((s) => {
+    const to = Math.min(1.25, devicePixelRatio, fits());
+    if (!params.has('ratio') && to !== ratio) { ratio = to; resized = true; }
+    density = s.grass; grass?.setDensity(density);
+    if (mirror) mirror.on.value = s.mirror ? 1 : 0;
+    if (tracing) trace!.on.value = s.sunShadow ? 1 : 0;
+    if (look.name !== 'bounced' && look.name !== (s.shade ? 'shaded' : 'plain')) void attempt('the contact shade', () => look.set(s.shade ? 'shaded' : 'plain'));
+    look.blur.value = s.blur ? Number(params.get('dof') ?? 1) || 1 : 0;
+    if (s.air && !air) for (const o of airy) o.visible = true;
+    air = s.air;
+  });
+  settingsPanel(() => game.stats.fps);
   await step(0.995, 'Looking round');
   { const yaw0 = player.yaw; for (let k = 0; k < 12; k++) { player.yaw = yaw0 + (k * Math.PI) / 4; draw(0.016); await new Promise((r) => requestAnimationFrame(r)); } player.yaw = yaw0; last = performance.now(); }
   if (params.has('spot')) goTo(game as never, params.get('spot')!);

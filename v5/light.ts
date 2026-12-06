@@ -1,5 +1,6 @@
 // The light: the Terrain tool's own sky and daylight model (its createSky and daylight), set up as its stage sets
 // them up, but in a scene measured in metres with a walker's camera. A low golden sun in hazy air.
+import { settings } from './settings';
 import * as THREE from 'three/webgpu';
 import { densityFogFactor, fog, reference } from 'three/tsl';
 import { brightness, createSky, daylight, type Rgb } from '@terrain/webgpu';
@@ -61,13 +62,15 @@ export function createLight(renderer: THREE.WebGPURenderer, scene: THREE.Scene, 
   // (shade under trees is lit by the sky and by light through and off the leaves: not black)
   sun.shadow.intensity = 0.62;
   scene.environmentIntensity = 1.35;
-  sun.shadow.mapSize.set(4096, 4096);
+  // (settings.ts: a coarser map on a weaker machine)
+  const MAP = settings.shadows === 'coarse' ? 2048 : 4096;
+  sun.shadow.mapSize.set(MAP, MAP);
   const reach = SHADOW_REACH, cam = sun.shadow.camera;
   cam.left = -reach; cam.right = reach; cam.top = reach; cam.bottom = -reach; /* (the sun stands 350 m off: only what is within 110 m of the walker along its line can shadow what they see, and a shorter box halves what is drawn into the shadow map) */ cam.near = 240; cam.far = 460;
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.2;
   const follow = (at: THREE.Vector3) => {
     // (moved in whole texels of the map, so that shadows' edges do not swim as the walker moves)
-    const step = (reach * 2) / 4096 * 8;
+    const step = (reach * 2) / MAP * 8;
     const x = Math.round(at.x / step) * step, z = Math.round(at.z / step) * step, y = Math.round(at.y / step) * step;
     sun.target.position.set(x, y, z);
     sun.position.set(x, y, z).addScaledVector(toSun, 350);

@@ -20,6 +20,7 @@
 //
 // Where they are put is this island's choice and is found from its own ground: the shoals over water deep enough to
 // hold them, the crabs between the wash and the dry sand, the horseshoe crabs on the bed just beyond the wash. `?without=animals` leaves them out.
+import { params, settings } from './settings';
 import * as THREE from 'three/webgpu';
 import { createBeast, createShoal, loadModel, water, type Beast } from '@beastiary/three';
 import type { Recipe } from '@beastiary/core';
@@ -430,7 +431,7 @@ export async function createFauna(game: Game) {
   // water; schools of bass further apart; and the bright small ones low over the bed wherever the water is two to
   // eight metres deep, all round every shore. They are seen from near, so they are grown light and only those within
   // about 85 metres of the eye are moved and drawn. (?smallfish=0 leaves them out)
-  if (new URLSearchParams(location.search).get('smallfish') !== '0') {
+  if (params.get('smallfish') !== '0' && settings.animals === 'all') {
     const LIGHT = 0.15, NEAR = 85;
     const schoolOf = (name: string, recipe: unknown, model: typeof koiM, homes: Home[], each: number, pace: number, ball: number, seed: number) => {
       if (!homes.length) return;

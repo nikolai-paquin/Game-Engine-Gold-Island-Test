@@ -16,6 +16,11 @@ npm run build
 then commit and push (`docs/` is rebuilt whole each time). GitHub cannot build it itself: the island reads the tools
 from their own folders on this machine, and the build bundles what it uses of them into `docs/`.
 
+A first visit opens on a start screen that asks for a quality (Low, Medium, High, with one suggested from the
+computer's cores and memory). The choice is kept in the browser. On the island, `O` or the Settings button opens every
+setting; most act at once, and the ones that decide what a load builds (ground plants, tree detail, animals, birds,
+near shadows) are marked and take a reload. `?quality=low` in a link fixes the preset. See `v5/settings.ts`.
+
 The demo carries the rock already built (`docs/cooked-v5/`, about 460 MB, copied from `public/cooked-v5/rock/` by the
 build), so a visitor's browser downloads it and builds none. To cook it again after a change to the rock, see
 [v5/cook.md](v5/cook.md).
