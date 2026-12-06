@@ -3,4 +3,4 @@
 import { begin, failed } from './loading';
 import { choose, quality } from './settings';
 
-choose().then(() => { begin(quality()); return import('./main'); }).catch((err) => { failed(String(err?.message ?? err)); console.error(err); });
+choose().then(() => { begin(quality()); return import('./main'); }).catch((err) => { failed(String(err?.message ?? err), err); console.error(err); });

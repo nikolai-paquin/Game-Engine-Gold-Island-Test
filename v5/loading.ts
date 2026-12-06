@@ -117,7 +117,33 @@ export async function loaded() {
   setTimeout(() => { root.style.display = 'none'; }, 1200);
 }
 
-export function failed(why: string) { over = true; clearInterval(ticking); if (clock) clock.textContent = ''; root.classList.add('failed'); label.textContent = `Could not build the island: ${why}`; count.textContent = ''; }
+/** The load has stopped. Under the reason, in small type, is where it stopped and where in the code the fault was
+ * raised: a phone has no console to read it from, so a picture of this screen is what there is to go on. */
+export function failed(why: string, err?: unknown) {
+  if (over) return;
+  const at = `${label.textContent} · ${count.textContent} · ${time(performance.now() - began)}`;
+  over = true; clearInterval(ticking); if (clock) clock.textContent = ''; root.classList.add('failed'); label.textContent = `Could not build the island: ${why}`; count.textContent = '';
+  const stack = String((err as Error)?.stack ?? '').split('\n').filter((l) => l.trim() && !l.includes(String((err as Error)?.message ?? '\0'))).slice(0, 7).map((l) => l.trim().replace(/https?:\/\/[^ )]*\//g, '').replace(/^at /, '')).join('\n');
+  const detail = document.createElement('pre');
+  detail.id = 'load-detail'; detail.textContent = `${String((err as Error)?.name ?? '')}: ${String((err as Error)?.message ?? err ?? why)}\nat: ${at}\n${stack}`;
+  label.after(detail);
+}
+
+/** A fault nothing caught (the load's own are `failed`): said in a small box at the foot of the screen, once,
+ * with where in the code it was raised. */
+let told = false;
+export function fault(err: unknown) {
+  // (a stray fault while loading does not stop the load: it is said, and the load goes on)
+  if (root.classList.contains('failed')) return;
+  if (told) return; told = true;
+  const box = document.createElement('pre');
+  box.id = 'fault';
+  box.textContent = `Something went wrong: ${String((err as Error)?.message ?? err)}\n${String((err as Error)?.stack ?? '').split('\n').filter((l) => l.trim()).slice(0, 6).map((l) => l.trim().replace(/https?:\/\/[^ )]*\//g, '')).join('\n')}\n(tap to close)`;
+  box.addEventListener('click', () => box.remove());
+  document.body.appendChild(box);
+}
+addEventListener('error', (e) => fault(e.error ?? e.message));
+addEventListener('unhandledrejection', (e) => fault(e.reason));
 
 /** A plant's id as words: `golden-aspen` → `golden aspen`. */
 export const words = (id: string) => id.replace(/-/g, ' ');

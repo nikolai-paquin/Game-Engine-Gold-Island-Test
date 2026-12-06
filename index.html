@@ -36,6 +36,8 @@
   #load-stages li.doing { color: #f1ece2; }
   #load-stages li.doing::before { content: "◐ "; }
   #load.failed #load-stages { display: none; }
+  #fault { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 20; margin: 0; padding: 8px 10px; white-space: pre-wrap; word-break: break-all; font: 10px/1.45 ui-monospace, Menlo, monospace; color: #e0b0a0; background: rgba(10, 10, 10, .85); border: 1px solid #3a3a3a; border-radius: 6px; }
+  #load-detail { margin: 10px 0 0; max-width: min(92vw, 560px); white-space: pre-wrap; word-break: break-all; text-align: left; font: 10px/1.45 ui-monospace, Menlo, monospace; color: #8a8a8a; user-select: text; -webkit-user-select: text; }
   #load.failed #load-mark { animation-play-state: paused; opacity: .4; }
   #load.failed #load-text { text-transform: none; letter-spacing: .02em; font-size: 13px; color: #e0b0a0; text-align: center; }
   @media (prefers-reduced-motion: reduce) { #load-mark { animation-duration: 40s; } }

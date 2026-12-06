@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { screenOutput, registerGPU } from '@foliage/three/gpu';
 import { createTerrain } from '@terrain/webgpu';
-import { step, loaded, failed } from './loading';
+import { step, loaded, failed, fault } from './loading';
 import { advanceWind, wind } from './wind';
 import { buildMap, zoneAt, sample, EXTENT, LAKE, SEA, ZONE_NAMES } from './map';
 import { buildLand } from './land';
@@ -286,7 +286,8 @@ async function start() {
     if (resized) { resized = false; resize(); }
     // (how long the page's own thread spends on a frame, apart from the graphics card: shown in the corner)
     const began = performance.now();
-    draw(dt);
+    // (a fault in one frame is said once, loading.ts, and the next frame is still drawn)
+    try { draw(dt); } catch (err) { fault(err); }
     busy += performance.now() - began; if (performance.now() - began > worst) worst = performance.now() - began;
     frames++; since += real;
     if (since > 0.5) {
@@ -344,4 +345,4 @@ async function start() {
 }
 // (a graphics card that has given out says so in its own words, which mean nothing to a visitor)
 const plainly = (why: string) => (/command encoder|device (is|was) lost|out of memory/i.test(why) ? 'this device\'s graphics memory ran out. Close other tabs and apps and reload, or choose a lower quality.' : why);
-start().catch((err) => { failed(plainly(String(err?.message ?? err))); console.error(err); });
+start().catch((err) => { failed(plainly(String(err?.message ?? err)), err); console.error(err); });
